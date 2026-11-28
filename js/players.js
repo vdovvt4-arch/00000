@@ -949,21 +949,22 @@ function setFilter(filterType) {
 function setViewMode(mode) {
   currentViewMode = mode;
   const cardsBtn = document.getElementById('viewCardsBtn');
+  const compactBtn = document.getElementById('viewCompactBtn');
   const tableBtn = document.getElementById('viewTableBtn');
   const grid = document.getElementById('playersGrid');
+  const compactList = document.getElementById('playersCompactList');
   const tableContainer = document.getElementById('playersTableContainer');
 
-  if (mode === 'table') {
-    tableBtn.className = 'px-2.5 py-1 rounded-md bg-cyan-400 text-slate-950 font-black transition';
-    cardsBtn.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-bold transition';
-    grid.classList.add('hidden');
-    tableContainer.classList.remove('hidden');
-  } else {
-    cardsBtn.className = 'px-2.5 py-1 rounded-md bg-cyan-400 text-slate-950 font-black transition';
-    tableBtn.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-bold transition';
-    tableContainer.classList.add('hidden');
-    grid.classList.remove('hidden');
-  }
+  const activeCls = 'px-2.5 py-1 rounded-lg bg-amber-400 text-zinc-950 font-black transition';
+  const idleCls = 'px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white font-bold transition';
+
+  if (cardsBtn) cardsBtn.className = mode === 'cards' ? activeCls : idleCls;
+  if (compactBtn) compactBtn.className = mode === 'compact' ? activeCls : idleCls;
+  if (tableBtn) tableBtn.className = mode === 'table' ? activeCls : idleCls;
+
+  if (grid) grid.classList.toggle('hidden', mode !== 'cards');
+  if (compactList) compactList.classList.toggle('hidden', mode !== 'compact');
+  if (tableContainer) tableContainer.classList.toggle('hidden', mode !== 'table');
   renderPlayers();
 }
 
@@ -1440,6 +1441,42 @@ function renderPlayers() {
       </tr>
     `;
   }).join('');
+
+  const compactBox = document.getElementById('playersCompactList');
+  if (compactBox) {
+    compactBox.innerHTML = filtered.map(player => {
+      const safeId = sanitizeId(player.id);
+      const sub = getSubscriptionStatus(player.endDate);
+      const isFrozen = frozenSet.has(String(player.id));
+      const avatarSrc = sanitizePhotoSource(player.photo);
+      const checkedInToday = player.lastCheckIn === getTodayDateString();
+      const cardStatus = isFrozen ? 'frozen' : sub.status;
+      return `
+        <div class="pg-player-compact pg-status-${cardStatus}">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="openPlayerProfileModal('${safeId}')">
+            ${avatarSrc === DEFAULT_AVATAR
+              ? initialsAvatarHtml(player.name, 'pg-avatar--sm')
+              : `<img src="${avatarSrc}" alt="" class="w-11 h-11 rounded-xl object-cover border border-amber-400/35 shrink-0">`}
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-black text-white truncate">${escapeHtml(player.name)}</p>
+              <p class="text-[10px] text-zinc-400 truncate">
+                <span class="text-amber-300 font-bold" dir="ltr">${escapeHtml(player.code || '')}</span> · ${isFrozen ? '❄️ مجمّد' : escapeHtml(sub.label)}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="checkInPlayerToday('${safeId}')" class="pg-card-icon ${checkedInToday ? 'is-checked' : ''}" title="حضور اليوم"><i class="fa-solid fa-calendar-check"></i></button>
+            <button type="button" onclick="openRenewModal('${safeId}')" class="pg-card-icon" title="تجديد"><i class="fa-solid fa-arrows-rotate text-amber-300"></i></button>
+            <button type="button" onclick="sendSubscriptionAlertById('${safeId}')" class="pg-card-icon" title="واتساب"><i class="fa-brands fa-whatsapp text-emerald-400"></i></button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (typeof window.pgRefreshMainStudio === 'function') {
+    window.pgRefreshMainStudio();
+  }
 }
 
 // ---------- 360° Player Profile Modal ----------
