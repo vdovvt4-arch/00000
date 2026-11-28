@@ -500,30 +500,23 @@
   }
 
   window.pgCreateInviteLink = async function (role = 'supervisor') {
-    const client = getClient();
-    if (!client || !window.pgAuth?.isManager()) {
-      showToast?.('هذه الميزة متاحة لمالك القاعة أو الكابتن المدير فقط', 'warning');
+    if (!window.pgAuth?.isManager()) {
+      showToast?.('هذه الميزة متاحة للكابتن المدير فقط', 'warning');
       return;
     }
     const labelInput = document.getElementById('pgInviteLabelInput');
-    const label = (labelInput?.value || '').trim() || (role === 'captain' ? 'كابتن مدير' : 'مشرف');
-
-    const { data, error } = await client.rpc('pg_create_staff_invite', {
-      p_gym: getGymId(),
-      p_role: role,
-      p_label: label
-    });
-    if (error || !data?.ok) {
-      showToast?.('تعذر إنشاء رابط الدعوة: ' + (error?.message || 'خطأ'), 'error');
-      return;
+    const label = (labelInput?.value || '').trim() || 'مشرف القاعة';
+    const url = new URL(window.location.pathname, window.location.origin);
+    if (role === 'supervisor') {
+      url.searchParams.set('pgRole', 'supervisor');
+      url.searchParams.set('name', label);
     }
-
-    const link = `${window.location.origin}${window.location.pathname}?pgInvite=${encodeURIComponent(data.token)}`;
+    const link = url.toString();
     const outBox = document.getElementById('pgGeneratedInviteBox');
     if (outBox) {
       outBox.classList.remove('hidden');
       outBox.innerHTML = `
-        <p class="text-[11px] font-bold text-emerald-300 mb-1">تم إنشاء رابط الدعوة (صالح لـ 14 يوماً — يُستخدم مرة واحدة بحساب Google الخاص بالمشرف):</p>
+        <p class="text-[11px] font-bold text-emerald-300 mb-1">تم تجهيز رابط فتح المنظومة بوضع (${role === 'supervisor' ? 'مشرف بدون أرباح' : 'كابتن مدير'}) مباشرة بدون الحاجة لتسجيل Google:</p>
         <div class="flex gap-2">
           <input readonly value="${esc(link)}" dir="ltr" onclick="this.select()" class="min-w-0 flex-1 rounded-xl border border-emerald-500/40 bg-zinc-950 px-3 py-2 text-xs text-emerald-200">
           <button type="button" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>showToast('تم نسخ الرابط ✓','success'))" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white">نسخ</button>
@@ -532,7 +525,7 @@
     }
     try {
       await navigator.clipboard.writeText(link);
-      showToast?.('تم إنشاء ونسخ رابط دعوة المشرف بنجاح 📲', 'success');
+      showToast?.('تم نسخ رابط جهاز المشرف بنجاح 📲', 'success');
     } catch { /* shown in box */ }
   };
 
@@ -559,7 +552,7 @@
             <h2 class="text-lg font-black text-white flex items-center gap-2">
               <i class="fa-solid fa-database text-emerald-400"></i> قاعدة البيانات السحابية وإدارة المشرفين
             </h2>
-            <p class="text-[11px] text-zinc-400">جداول PostgreSQL علائقية منظمة + حماية RLS + مصادقة Google</p>
+            <p class="text-[11px] text-zinc-400">مزامنة تلقائية فورية مع PostgreSQL بدون الحاجة لتسجيل Google على الموقع الرئيسي</p>
           </div>
           <button onclick="document.getElementById('pgCloudSyncModal').remove()" class="rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-bold text-zinc-200">إغلاق ✕</button>
         </header>
@@ -567,15 +560,15 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
           <div class="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-3">
             <span class="text-zinc-400 block text-[10px]">حالة القاعدة</span>
-            <strong class="text-emerald-300 font-black">متصل ومؤمّن (RLS) ✓</strong>
+            <strong class="text-emerald-300 font-black">متصل مباشر (RLS) ✓</strong>
           </div>
           <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3">
             <span class="text-zinc-400 block text-[10px]">معرف القاعة</span>
             <strong class="text-amber-300 font-black" dir="ltr">${esc(getGymId())}</strong>
           </div>
           <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3">
-            <span class="text-zinc-400 block text-[10px]">المشرفون المرتبطون</span>
-            <strong class="text-sky-300 font-black">${lastStaffList.length} حساب</strong>
+            <span class="text-zinc-400 block text-[10px]">وضع الدخول</span>
+            <strong class="text-amber-300 font-black">مباشر + حماية PIN</strong>
           </div>
         </div>
 
@@ -587,31 +580,13 @@
 
         <div class="rounded-2xl border border-amber-500/25 bg-zinc-900/80 p-4 space-y-3">
           <h3 class="text-xs font-black text-amber-300 flex items-center gap-1.5">
-            <i class="fa-solid fa-user-plus"></i> دعوة مشرف أو كابتن جديد (بحساب Google الخاص به)
+            <i class="fa-solid fa-user-shield"></i> مشاركة رابط جهاز المشرف (بدون تسجيل Google)
           </h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <input id="pgInviteLabelInput" placeholder="اسم المشرف (مثلاً: كابتن علي)" class="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white">
-            <button type="button" onclick="pgCreateInviteLink('supervisor')" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 py-2 px-3 text-xs font-black text-white">إنشاء رابط مشرف</button>
-            <button type="button" onclick="pgCreateInviteLink('captain')" class="rounded-xl bg-sky-700 hover:bg-sky-600 py-2 px-3 text-xs font-bold text-white">إنشاء رابط مدير</button>
+            <input id="pgInviteLabelInput" placeholder="اسم المشرف (مثلاً: كابتن علي)" class="md:col-span-2 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white">
+            <button type="button" onclick="pgCreateInviteLink('supervisor')" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 py-2 px-3 text-xs font-black text-white">نسخ رابط المشرف</button>
           </div>
           <div id="pgGeneratedInviteBox" class="hidden pt-1"></div>
-        </div>
-
-        <div class="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3.5 space-y-2">
-          <h3 class="text-xs font-black text-zinc-200">الحسابات المخوّلة بالوصول للقاعة (${lastStaffList.length})</h3>
-          <div class="space-y-1.5 max-h-48 overflow-y-auto">
-            ${lastStaffList.map(st => `
-              <div class="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/90 px-3 py-2 text-xs">
-                <div class="min-w-0">
-                  <p class="font-bold text-white truncate">${esc(st.displayName || 'مستخدم')}</p>
-                  <p class="text-[10px] text-zinc-400 truncate" dir="ltr">${esc(st.email)}</p>
-                </div>
-                <span class="rounded-full px-2.5 py-0.5 text-[10px] font-black ${st.role === 'owner' ? 'bg-amber-500/20 text-amber-300' : st.role === 'captain' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}">
-                  ${st.role === 'owner' ? 'المالك' : st.role === 'captain' ? 'مدير' : 'مشرف'}
-                </span>
-              </div>
-            `).join('') || '<p class="text-xs text-zinc-500 py-2 text-center">لا توجد حسابات إضافية بعد.</p>'}
-          </div>
         </div>
       </section>
     `;

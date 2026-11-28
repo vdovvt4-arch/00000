@@ -243,8 +243,8 @@
         <button onclick="lockSystemNow(); closeMobileMenu();" id="btnLockNow" class="sidebar-link text-rose-300 hover:bg-rose-500/10 hover:text-rose-200" title="قفل الشاشة السريع">
           <i class="fa-solid fa-lock !text-rose-400"></i><span>قفل الشاشة السريع</span>
         </button>
-        <button onclick="pgSignOut?.(); closeMobileMenu();" class="sidebar-link text-zinc-400 hover:bg-zinc-800 hover:text-white" title="تسجيل الخروج">
-          <i class="fa-solid fa-right-from-bracket !text-zinc-400"></i><span>تسجيل الخروج</span>
+        <button onclick="pgSwitchRoleQuick?.(); closeMobileMenu();" class="sidebar-link text-amber-300 hover:bg-amber-500/10" title="تبديل الصلاحية بين مدير ومشرف">
+          <i class="fa-solid fa-user-shield !text-amber-400"></i><span>تبديل (مدير / مشرف)</span>
         </button>
       </section>
     </nav>
@@ -484,6 +484,9 @@
           </div>
         </section>
 
+        <!-- ملخص عمليات وحركة اليوم اللحظية -->
+        <section id="pgTodayOpsBar" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3" aria-label="ملخص حركة اليوم"></section>
+
         <!-- متابعة الاشتراكات العاجلة -->
         <section id="dailyFollowUp" class="card-bg rounded-2xl p-4 md:p-5" aria-labelledby="dailyFollowUpTitle">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2.5">
@@ -517,9 +520,14 @@
                 </h2>
                 <p class="text-xs text-zinc-400 mt-0.5">امسح باركود البطاقة أو اكتب الكود / الهاتف / الاسم للتحقق وتسجيل الدخول</p>
               </div>
-              <button type="button" onclick="pgToggleGateCamera()" id="pgGateCamBtn" class="rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 px-3.5 py-2 text-xs font-black text-amber-300 flex items-center gap-1.5">
-                <i class="fa-solid fa-camera"></i><span>قارئ الكاميرا QR</span>
-              </button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="pgToggleGateSound()" id="pgGateSoundBtn" title="تشغيل أو كتم الصوت التفاعلي للبوابة" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 px-3 py-2 text-xs font-bold text-amber-300">
+                  <i class="fa-solid fa-volume-high"></i>
+                </button>
+                <button type="button" onclick="pgToggleGateCamera()" id="pgGateCamBtn" class="rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 px-3.5 py-2 text-xs font-black text-amber-300 flex items-center gap-1.5">
+                  <i class="fa-solid fa-camera"></i><span>قارئ الكاميرا QR</span>
+                </button>
+              </div>
             </div>
 
             <div id="pgGateScannerWrap" class="hidden rounded-2xl overflow-hidden border border-amber-500/40 bg-black p-2"></div>
@@ -614,6 +622,11 @@
             </div>
 
             <div class="flex items-center gap-2 mr-auto sm:mr-0">
+              <button type="button" onclick="pgToggleBulkSelectMode?.()" id="pgBulkModeBtn" class="bg-zinc-900 hover:border-amber-400/45 text-zinc-200 border border-zinc-700 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-check-double text-amber-400"></i>
+                <span class="hidden sm:inline">تحديد متعدد</span>
+              </button>
+
               <button onclick="exportToExcelCSV()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition">
                 <i class="fa-solid fa-file-csv"></i>
                 <span class="hidden sm:inline">تصدير Excel</span>
@@ -633,6 +646,9 @@
             </div>
           </div>
         </div>
+
+        <!-- شريط الإجراءات الجماعية عند التحديد المتعدد -->
+        <div id="pgBulkActionBar" class="hidden card-bg rounded-2xl p-3 border border-amber-400/45 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
 
         <!-- شبكة بطاقات اللاعبين -->
         <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4"></div>
