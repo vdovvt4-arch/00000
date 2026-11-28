@@ -1205,6 +1205,13 @@ function renderPlayers() {
   renderDailyFollowUp();
 
   const searchQuery = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+  const clearBtn = document.getElementById('clearSearchBtn');
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !searchQuery);
+    clearBtn.classList.toggle('inline-flex', Boolean(searchQuery));
+  }
+
+  const planFilter = (document.getElementById('planFilterSelect')?.value) || 'all';
   const sortMode = (document.getElementById('sortSelect')?.value) || 'newest';
   const grid = document.getElementById('playersGrid');
   const tableBody = document.getElementById('playersTableBody');
@@ -1222,20 +1229,30 @@ function renderPlayers() {
       currentFilter === 'debt' ? (Number(player.debtAmount) > 0) :
       (!isFrozen && status === currentFilter);
 
+    const matchesPlan = planFilter === 'all'
+      ? true
+      : String(player.planType || '').includes(planFilter);
+
     const matchesSearch =
       player.name.toLowerCase().includes(searchQuery) ||
       player.phone.includes(searchQuery) ||
       (player.code && player.code.toLowerCase().includes(searchQuery));
 
-    return matchesFilter && matchesSearch;
+    return matchesFilter && matchesPlan && matchesSearch;
   });
 
   filtered.sort((a, b) => {
     if (sortMode === 'expiry_asc') return a.endDate.localeCompare(b.endDate);
+    if (sortMode === 'attendance_desc') return (Number(b.attendanceCount) || 0) - (Number(a.attendanceCount) || 0);
     if (sortMode === 'name_asc') return a.name.localeCompare(b.name, 'ar');
     if (sortMode === 'debt_desc') return (Number(b.debtAmount) || 0) - (Number(a.debtAmount) || 0);
     return (b.createdAt || '').localeCompare(a.createdAt || '');
   });
+
+  const countLabel = document.getElementById('playersCountLabel');
+  if (countLabel) {
+    countLabel.textContent = `عرض ${filtered.length} من ${players.length} مشترك`;
+  }
 
   if (filtered.length === 0) {
     const hasPlayers = players.length > 0;
@@ -1244,10 +1261,10 @@ function renderPlayers() {
       ? 'جرّب تغيير البحث أو الفلتر حتى تظهر النتائج.'
       : 'سجّل بيانات اللاعب واشتراكه حتى تبدأ بمتابعة النادي.';
     const emptyAction = hasPlayers
-      ? `<button type="button" onclick="document.getElementById('searchInput').value=''; setFilter('all');" class="gold-gradient mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>مسح البحث والفلاتر</button>`
+      ? `<button type="button" onclick="document.getElementById('searchInput').value=''; if(document.getElementById('planFilterSelect')) document.getElementById('planFilterSelect').value='all'; setFilter('all');" class="gold-gradient mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>مسح البحث والفلاتر</button>`
       : `<button type="button" onclick="openAddModal()" class="gold-gradient mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>إضافة أول لاعب</button>`;
     grid.innerHTML = `
-      <div class="col-span-full card-bg rounded-3xl p-12 text-center border border-dashed border-slate-700">
+      <div class="col-span-full card-bg rounded-3xl p-10 sm:p-12 text-center border border-dashed border-slate-700">
         <div class="w-16 h-16 rounded-2xl bg-slate-800/80 text-cyan-400 flex items-center justify-center text-3xl mx-auto mb-4">
           <i class="fa-solid ${hasPlayers ? 'fa-filter-circle-xmark' : 'fa-user-plus'}"></i>
         </div>
@@ -1276,6 +1293,9 @@ function renderPlayers() {
         <div class="pg-player-card__top">
           <div class="flex items-center gap-1.5">
             <span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-950/90 text-cyan-300 border border-cyan-400/25" dir="ltr">${escapeHtml(player.code || 'PG')}</span>
+            <button type="button" onclick="openPlayerProfileModal('${safeId}')" class="pg-icon-mini" title="ملف اللاعب الشامل 360°" aria-label="ملف اللاعب ${escapeHtml(player.name)}">
+              <i class="fa-solid fa-address-card text-amber-300"></i>
+            </button>
             <button type="button" onclick="openEditModal('${safeId}')" class="pg-icon-mini" title="تعديل بيانات اللاعب" aria-label="تعديل بيانات اللاعب ${escapeHtml(player.name)}">
               <i class="fa-solid fa-pen-to-square"></i>
             </button>
@@ -1288,19 +1308,19 @@ function renderPlayers() {
           </span>
         </div>
 
-        <div class="pg-player-card__identity">
+        <div class="pg-player-card__identity cursor-pointer group" onclick="openPlayerProfileModal('${safeId}')" title="اضغط لفتح الملف الشامل للاعب">
           <div class="relative shrink-0">
             ${avatarSrc === DEFAULT_AVATAR
               ? initialsAvatarHtml(player.name, 'pg-avatar--card')
-              : `<img src="${avatarSrc}" alt="${escapeHtml(player.name)}" class="w-16 h-16 rounded-2xl object-cover border border-cyan-400/30">`}
+              : `<img src="${avatarSrc}" alt="${escapeHtml(player.name)}" class="w-15 h-15 sm:w-16 sm:h-16 rounded-2xl object-cover border border-cyan-400/30 group-hover:border-amber-400 transition">`}
             ${checkedInToday ? `<span title="حاضر اليوم" class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 text-[10px] flex items-center justify-center absolute -bottom-1 -left-1 border-2 border-slate-950 shadow"><i class="fa-solid fa-check"></i></span>` : ''}
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="text-base font-black text-white truncate">${escapeHtml(player.name)}</h3>
+            <h3 class="text-base font-black text-white group-hover:text-amber-300 transition truncate">${escapeHtml(player.name)}</h3>
             <p class="text-[11px] font-bold text-cyan-300 mt-0.5 truncate">
               <i class="fa-solid ${planIconClass(player.planType)} ml-1"></i>${escapeHtml(player.planType || 'حديد عام')}
             </p>
-            <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
+            <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-400" onclick="event.stopPropagation()">
               <span>${Number(player.age)} سنة</span>
               <span>•</span>
               <a href="tel:${escapeHtml(player.phone)}" class="hover:text-white underline decoration-dotted" dir="ltr">${escapeHtml(player.phone)}</a>
@@ -1312,7 +1332,7 @@ function renderPlayers() {
           <span style="--p:${subscriptionProgressPct(player)}%"></span>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 bg-slate-950/75 border border-slate-800/80 rounded-xl p-2 text-center">
+        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 bg-slate-950/75 border border-slate-800/80 rounded-xl p-2 text-center">
           <div>
             <span class="block text-[10px] text-slate-500">البدء</span>
             <span class="text-[11px] font-bold text-slate-200" dir="ltr">${escapeHtml(player.startDate)}</span>
@@ -1350,17 +1370,14 @@ function renderPlayers() {
         ` : ''}
 
         <div class="pt-2 border-t border-slate-800/80 flex items-center gap-1.5 flex-wrap mt-auto">
-          <button onclick="sendSubscriptionAlertById('${safeId}')" class="pg-card-cta flex-1" title="إرسال إشعار الاشتراك عبر واتساب">
+          <button onclick="sendSubscriptionAlertById('${safeId}')" class="pg-card-cta flex-1 min-w-[110px]" title="إرسال إشعار الاشتراك عبر واتساب">
             <i class="fa-brands fa-whatsapp text-sm"></i>
-            <span>إشعار واتساب</span>
+            <span>واتساب</span>
           </button>
           <button onclick="openRenewModal('${safeId}')" class="pg-card-action" title="تجديد الاشتراك">
             <i class="fa-solid fa-arrows-rotate"></i>
             <span>تجديد</span>
           </button>
-          <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="pg-card-icon" title="فتح واتساب">
-            <i class="fa-brands fa-whatsapp text-emerald-400"></i>
-          </a>
           <button type="button" onclick="checkInPlayerToday('${safeId}')" class="pg-card-icon ${checkedInToday ? 'is-checked' : ''}" title="${checkedInToday ? 'تم تسجيل الحضور اليوم' : 'تسجيل حضور اليوم'}">
             <i class="fa-solid fa-calendar-check"></i>
           </button>
@@ -1385,11 +1402,11 @@ function renderPlayers() {
     return `
       <tr class="hover:bg-slate-900/60 transition">
         <td class="p-3">
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2.5 cursor-pointer" onclick="openPlayerProfileModal('${safeId}')">
             <img src="${avatarSrc}" class="w-10 h-10 rounded-xl object-cover border border-cyan-500/40">
             <div>
-              <div class="font-black text-white">${escapeHtml(player.name)}</div>
-              <div class="text-[11px] text-slate-400">${Number(player.age)} سنة</div>
+              <div class="font-black text-white hover:text-amber-300">${escapeHtml(player.name)}</div>
+              <div class="text-[11px] text-slate-400">${Number(player.age)} سنة · حضور ${Number(player.attendanceCount || 0)}</div>
             </div>
           </div>
         </td>
@@ -1411,8 +1428,8 @@ function renderPlayers() {
         </td>
         <td class="p-3">
           <div class="flex items-center justify-center gap-1.5">
+            <button type="button" onclick="openPlayerProfileModal('${safeId}')" class="bg-amber-500/20 text-amber-300 p-2 rounded-lg" title="الملف الشامل"><i class="fa-solid fa-address-card"></i></button>
             <button onclick="sendSubscriptionAlertById('${safeId}')" class="bg-emerald-600 text-white p-2 rounded-lg" title="إشعار واتساب"><i class="fa-brands fa-whatsapp"></i></button>
-            <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="bg-slate-800 text-emerald-400 p-2 rounded-lg" title="فتح واتساب"><i class="fa-solid fa-paper-plane"></i></a>
             <button type="button" onclick="openRenewModal('${safeId}')" class="bg-cyan-500/20 text-cyan-300 p-2 rounded-lg" title="تجديد"><i class="fa-solid fa-arrows-rotate"></i></button>
             <button type="button" onclick="openIdCardModal('${safeId}')" class="bg-purple-500/20 text-purple-300 p-2 rounded-lg" title="بطاقة العضوية"><i class="fa-solid fa-id-card"></i></button>
             <button type="button" onclick="openPlayerCourseModal('${safeId}')" class="bg-blue-500/20 text-blue-300 p-2 rounded-lg" title="ملف الكورس"><i class="fa-solid fa-notes-medical"></i></button>
@@ -1424,6 +1441,284 @@ function renderPlayers() {
     `;
   }).join('');
 }
+
+// ---------- 360° Player Profile Modal ----------
+window.openPlayerProfileModal = function (playerId) {
+  const player = players.find(p => p.id === playerId);
+  if (!player) return;
+
+  let modal = document.getElementById('pgPlayerProfileModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'pgPlayerProfileModal';
+    modal.className = 'fixed inset-0 modal-backdrop z-[85] hidden flex items-center justify-center p-4 overflow-y-auto';
+    modal.addEventListener('click', e => { if (e.target === modal) closePlayerProfileModal(); });
+    document.body.appendChild(modal);
+  }
+
+  const safeId = sanitizeId(player.id);
+  const sub = getSubscriptionStatus(player.endDate);
+  const isFrozen = getFrozenPlayerIdSet().has(String(player.id));
+  const avatarSrc = sanitizePhotoSource(player.photo);
+  const checkedInToday = player.lastCheckIn === getTodayDateString();
+  const pct = subscriptionProgressPct(player);
+
+  let attLogs = [];
+  try {
+    attLogs = JSON.parse(localStorage.getItem('pg_attendance_v1') || '[]')
+      .filter(a => String(a.playerId) === String(player.id))
+      .slice(0, 8);
+  } catch { attLogs = []; }
+
+  const renewals = Array.isArray(financeLedger?.renewals)
+    ? financeLedger.renewals.filter(r => String(r.playerId) === String(player.id)).slice(0, 5)
+    : [];
+
+  const debts = Array.isArray(financeLedger?.debtEntries)
+    ? financeLedger.debtEntries.filter(d => String(d.playerId) === String(player.id)).slice(0, 5)
+    : [];
+
+  modal.innerHTML = `
+    <div class="card-bg w-full max-w-2xl rounded-3xl p-5 sm:p-6 border border-amber-500/30 shadow-2xl max-h-[92dvh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-zinc-800 pb-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          ${avatarSrc === DEFAULT_AVATAR
+            ? initialsAvatarHtml(player.name, 'pg-avatar--lg')
+            : `<img src="${avatarSrc}" alt="" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-400/50 shrink-0">`}
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-zinc-900 text-amber-300 border border-amber-400/30" dir="ltr">${escapeHtml(player.code || 'PG')}</span>
+              <span class="${isFrozen ? 'pg-badge pg-badge--frozen' : sub.badgeClass}">${isFrozen ? '❄️ اشتراك مجمّد' : escapeHtml(sub.label)}</span>
+            </div>
+            <h3 class="text-lg sm:text-xl font-black text-white mt-1 truncate">${escapeHtml(player.name)}</h3>
+            <p class="text-xs font-bold text-cyan-300 mt-0.5">${escapeHtml(player.planType || 'حديد عام')} · ${Number(player.age)} سنة</p>
+            <a href="tel:${escapeHtml(player.phone)}" class="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-amber-300 mt-1" dir="ltr">
+              <i class="fa-solid fa-phone text-[10px] text-emerald-400"></i>${escapeHtml(player.phone)}
+            </a>
+          </div>
+        </div>
+        <button type="button" onclick="closePlayerProfileModal()" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+        <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-3">
+          <span class="block text-[10px] font-bold text-zinc-400">إجمالي المدفوع</span>
+          <strong class="text-sm font-black text-emerald-400 mt-1 block">${Number(player.paidAmount || 0).toLocaleString('en-US')} د.ع</strong>
+        </div>
+        <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-3">
+          <span class="block text-[10px] font-bold text-zinc-400">الدين المتبقي</span>
+          <strong class="text-sm font-black ${Number(player.debtAmount) > 0 ? 'text-rose-400' : 'text-zinc-300'} mt-1 block">${Number(player.debtAmount || 0).toLocaleString('en-US')} د.ع</strong>
+        </div>
+        <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-3">
+          <span class="block text-[10px] font-bold text-zinc-400">إجمالي الحضور</span>
+          <strong class="text-sm font-black text-amber-300 mt-1 block">${Number(player.attendanceCount || 0)} تمرين</strong>
+        </div>
+        <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-3">
+          <span class="block text-[10px] font-bold text-zinc-400">آخر حضور</span>
+          <strong class="text-xs font-black text-cyan-300 mt-1.5 block" dir="ltr">${escapeHtml(player.lastCheckIn || 'لم يحضر بعد')}</strong>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-zinc-950/80 border border-zinc-800 p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span class="text-zinc-400">من <b class="text-white" dir="ltr">${escapeHtml(player.startDate)}</b> إلى <b class="text-amber-300" dir="ltr">${escapeHtml(player.endDate)}</b></span>
+          <span class="text-amber-300 font-black">${pct}% منقضي</span>
+        </div>
+        <div class="pg-progress pg-progress--${sub.status}"><span style="--p:${pct}%"></span></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-3.5">
+          <h4 class="text-xs font-black text-emerald-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-calendar-check"></i> آخر تسجيلات الحضور</h4>
+          <div class="space-y-1.5 max-h-36 overflow-y-auto text-xs">
+            ${attLogs.length ? attLogs.map(a => `
+              <div class="flex items-center justify-between rounded-lg bg-zinc-950 px-2.5 py-1.5 border border-zinc-800/80">
+                <span class="font-bold text-zinc-200" dir="ltr">${escapeHtml(a.date)}</span>
+                <span class="text-[11px] text-emerald-300">${escapeHtml(a.time || '')}</span>
+              </div>`).join('') : '<p class="text-zinc-500 text-center py-3">لا توجد سجلات حضور مسجلة بعد</p>'}
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-3.5">
+          <h4 class="text-xs font-black text-amber-300 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-clock-rotate-left"></i> سجل التجديدات والذمم</h4>
+          <div class="space-y-1.5 max-h-36 overflow-y-auto text-xs">
+            ${renewals.map(r => `
+              <div class="flex items-center justify-between rounded-lg bg-zinc-950 px-2.5 py-1.5 border border-zinc-800/80">
+                <span class="text-emerald-300 font-bold">تجديد (${Number(r.durationMonths)} شهر)</span>
+                <span class="text-zinc-300 font-black">${Number(r.paidAmount || 0).toLocaleString('en-US')} د.ع</span>
+              </div>`).join('')}
+            ${debts.map(d => `
+              <div class="flex items-center justify-between rounded-lg bg-zinc-950 px-2.5 py-1.5 border border-rose-500/25">
+                <span class="text-rose-300 truncate max-w-[140px]">${escapeHtml(d.description || 'دين')}</span>
+                <span class="text-rose-400 font-black">${Number(d.amount || 0).toLocaleString('en-US')} د.ع</span>
+              </div>`).join('')}
+            ${(!renewals.length && !debts.length) ? '<p class="text-zinc-500 text-center py-3">لا توجد تجديدات أو ديون إضافية</p>' : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-zinc-800">
+        <button type="button" onclick="checkInPlayerToday('${safeId}'); openPlayerProfileModal('${safeId}');" class="rounded-xl ${checkedInToday ? 'bg-emerald-950/60 border border-emerald-500/40 text-emerald-300' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} py-2.5 px-3 text-xs font-black flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-calendar-check"></i><span>${checkedInToday ? 'حاضر اليوم ✓' : 'تسجيل حضور'}</span>
+        </button>
+        <button type="button" onclick="closePlayerProfileModal(); openRenewModal('${safeId}');" class="rounded-xl gold-gradient py-2.5 px-3 text-xs font-black flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-arrows-rotate"></i><span>تجديد اشتراك</span>
+        </button>
+        <button type="button" onclick="sendSubscriptionAlertById('${safeId}')" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-emerald-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-brands fa-whatsapp"></i><span>تنبيه واتساب</span>
+        </button>
+        <button type="button" onclick="closePlayerProfileModal(); openIdCardModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-cyan-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-id-card"></i><span>بطاقة VIP</span>
+        </button>
+        <button type="button" onclick="closePlayerProfileModal(); openPlayerCourseModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-notes-medical"></i><span>ملف الكورس</span>
+        </button>
+        <button type="button" onclick="closePlayerProfileModal(); openEditModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-pen-to-square"></i><span>تعديل البيانات</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+};
+
+window.closePlayerProfileModal = function () {
+  const modal = document.getElementById('pgPlayerProfileModal');
+  if (modal) modal.classList.add('hidden');
+};
+
+// ---------- Global Command Palette (Ctrl+K / Quick Launcher) ----------
+const PG_QUICK_COMMANDS = [
+  { label: 'تسجيل مشترك جديد', sub: 'إضافة لاعب وتحديد الاشتراك والوصل', icon: 'fa-user-plus', color: 'text-amber-400', run: () => openAddModal() },
+  { label: 'الحضور والانصراف (QR / كود)', sub: 'مسح باركود العضوية أو إدخال الكود', icon: 'fa-qrcode', color: 'text-emerald-400', run: () => window.pgOpenAttendance?.() },
+  { label: 'إدارة متجر القاعة الفرعي', sub: 'المنتجات، الحجوزات، العروض وباركود المتجر', icon: 'fa-store', color: 'text-amber-300', run: () => window.openStoreAdmin?.() },
+  { label: 'فتح واجهة المتجر للزبائن', sub: 'معاينة المتجر العام وسلة الحجز', icon: 'fa-bag-shopping', color: 'text-emerald-300', run: () => window.open('store.html', '_blank', 'noopener') },
+  { label: 'المخزن والمبيعات اليومية', sub: 'إدارة الكميات، الأسعار، والبيع المباشر', icon: 'fa-boxes-stacked', color: 'text-sky-400', run: () => window.pgOpenInventory?.() },
+  { label: 'مركز إشعارات الواتساب الذكي', sub: 'المنتهية، القريبة، الديون، والغائبون', icon: 'fa-brands fa-whatsapp', color: 'text-emerald-400', run: () => window.openSmartWhatsAppCenter?.('soon') },
+  { label: 'الوصولات والفواتير', sub: 'طباعة ومراجعة الوصولات الرسمية', icon: 'fa-receipt', color: 'text-cyan-300', run: () => window.openReceiptsModal?.() },
+  { label: 'ديون ومدفوعات اللاعبين', sub: 'تسديد الذمم ومتابعة المبالغ المتبقية', icon: 'fa-hand-holding-dollar', color: 'text-rose-400', run: () => openFinanceModal('debts') },
+  { label: 'الأرباح والمصاريف', sub: 'التدفق النقدي وصافي الربح', icon: 'fa-chart-line', color: 'text-purple-400', captainOnly: true, run: () => openFinanceModal('profits') },
+  { label: 'المحاسب الذكي وإغلاق الصندوق', sub: 'تقارير مالية وأرشفة شهرية', icon: 'fa-calculator', color: 'text-amber-400', captainOnly: true, run: () => window.openSmartAccountingModal?.() },
+  { label: 'تجميد الاشتراكات', sub: 'إيقاف مؤقت وتمديد تلقائي للاعبين', icon: 'fa-snowflake', color: 'text-sky-300', run: () => window.openFreezeModal?.() },
+  { label: 'التقويم الذكي وحاسبة التواريخ', sub: 'مواعيد الاستحقاق وحساب الاشتراكات', icon: 'fa-calendar-days', color: 'text-cyan-400', run: () => openSmartCalendarModal() },
+  { label: 'حاسبات الحديد والدايت (1RM / BMR)', sub: 'حاسبة السعرات والأوزان للاعبين', icon: 'fa-dumbbell', color: 'text-amber-300', run: () => window.openSmartGymToolsModal?.() },
+  { label: 'مزامنة سحابية فورية', sub: 'تحديث البيانات مع قاعدة بيانات Supabase', icon: 'fa-cloud-arrow-up', color: 'text-sky-400', run: () => window.pgCloudSyncNow?.() }
+];
+
+window.openCommandPalette = function () {
+  let modal = document.getElementById('pgCmdPaletteModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'pgCmdPaletteModal';
+    modal.className = 'fixed inset-0 modal-backdrop z-[96] hidden flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto';
+    modal.addEventListener('click', e => { if (e.target === modal) closeCommandPalette(); });
+    document.body.appendChild(modal);
+  }
+
+  modal.innerHTML = `
+    <div class="card-bg w-full max-w-xl rounded-3xl p-4 sm:p-5 border border-amber-500/35 shadow-2xl space-y-3 sm:my-auto">
+      <div class="relative flex items-center">
+        <i class="fa-solid fa-magnifying-glass text-amber-400 absolute right-3.5 pointer-events-none"></i>
+        <input id="pgCmdInput" type="text" oninput="renderCommandPaletteResults(this.value)" placeholder="ابحث عن لاعب (اسم / كود / هاتف) أو أداة سريعة..." class="w-full rounded-2xl border border-zinc-700 bg-zinc-950 pr-10 pl-16 py-3 text-sm text-white focus:border-amber-400 focus:outline-none">
+        <button type="button" onclick="closeCommandPalette()" class="absolute left-2.5 rounded-lg bg-zinc-800 px-2.5 py-1 text-[11px] font-bold text-zinc-300">ESC</button>
+      </div>
+      <div id="pgCmdResults" class="max-h-[62dvh] overflow-y-auto space-y-2 pr-0.5"></div>
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+  renderCommandPaletteResults('');
+  setTimeout(() => document.getElementById('pgCmdInput')?.focus(), 40);
+};
+
+window.closeCommandPalette = function () {
+  const modal = document.getElementById('pgCmdPaletteModal');
+  if (modal) modal.classList.add('hidden');
+};
+
+window.runQuickCommandIndex = function (idx) {
+  const cmd = PG_QUICK_COMMANDS[idx];
+  closeCommandPalette();
+  if (cmd && typeof cmd.run === 'function') cmd.run();
+};
+
+window.renderCommandPaletteResults = function (rawQuery) {
+  const box = document.getElementById('pgCmdResults');
+  if (!box) return;
+  const q = String(rawQuery || '').trim().toLowerCase();
+  const isMgr = !window.pgAuth || window.pgAuth.isManager();
+
+  const matchedCmds = PG_QUICK_COMMANDS
+    .map((c, idx) => ({ ...c, idx }))
+    .filter(c => (!c.captainOnly || isMgr) && (!q || c.label.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q)));
+
+  const matchedPlayers = q
+    ? players.filter(p =>
+        p.name.toLowerCase().includes(q) ||
+        p.phone.includes(q) ||
+        (p.code && p.code.toLowerCase().includes(q))
+      ).slice(0, 6)
+    : players.slice(0, 4);
+
+  let html = '';
+
+  if (matchedPlayers.length) {
+    html += `<p class="text-[10px] font-black text-amber-400 px-1 pt-1">${q ? 'المشتركون المطابقون' : 'أحدث المشتركين'}</p>`;
+    html += matchedPlayers.map(p => {
+      const safeId = sanitizeId(p.id);
+      const sub = getSubscriptionStatus(p.endDate);
+      return `
+        <div class="flex items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/85 p-2.5 hover:border-amber-500/35 transition">
+          <div class="min-w-0 flex-1 cursor-pointer" onclick="closeCommandPalette(); openPlayerProfileModal('${safeId}');">
+            <p class="text-xs font-black text-white truncate">${escapeHtml(p.name)} <span class="text-[10px] text-cyan-300 font-bold" dir="ltr">(${escapeHtml(p.code || '')})</span></p>
+            <p class="text-[10px] text-zinc-400 truncate">${escapeHtml(sub.label)} · <span dir="ltr">${escapeHtml(p.phone)}</span></p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="checkInPlayerToday('${safeId}'); closeCommandPalette();" class="rounded-lg bg-emerald-600/25 border border-emerald-500/40 px-2.5 py-1 text-[10px] font-black text-emerald-300">حضور ✓</button>
+            <button type="button" onclick="closeCommandPalette(); openRenewModal('${safeId}');" class="rounded-lg bg-amber-500/20 border border-amber-500/40 px-2.5 py-1 text-[10px] font-black text-amber-300">تجديد</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (matchedCmds.length) {
+    html += `<p class="text-[10px] font-black text-zinc-400 px-1 pt-1">الأدوات والأوامر السريعة</p>`;
+    html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">` + matchedCmds.map(c => `
+      <button type="button" onclick="runQuickCommandIndex(${c.idx})" class="flex items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-900/75 hover:border-amber-500/40 hover:bg-zinc-900 p-2.5 text-right transition">
+        <div class="w-8 h-8 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0 ${c.color}">
+          <i class="${c.icon.includes('fa-brands') ? c.icon : 'fa-solid ' + c.icon} text-xs"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-black text-white truncate">${escapeHtml(c.label)}</p>
+          <p class="text-[10px] text-zinc-400 truncate">${escapeHtml(c.sub)}</p>
+        </div>
+      </button>
+    `).join('') + `</div>`;
+  }
+
+  if (!html) {
+    html = `<p class="py-8 text-center text-xs text-zinc-500">لا توجد نتائج مطابقة لـ "${escapeHtml(rawQuery)}"</p>`;
+  }
+
+  box.innerHTML = html;
+};
+
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    if (document.documentElement.classList.contains('pg-auth-locked')) return;
+    event.preventDefault();
+    window.openCommandPalette();
+    return;
+  }
+  if (event.key === 'Escape') {
+    window.closeCommandPalette?.();
+    window.closePlayerProfileModal?.();
+  }
+});
 
 // ---------- Settings, Export & Import ----------
 function openSettingsModal() {
