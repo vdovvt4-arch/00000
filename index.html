@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-pg-theme="gold">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -10,15 +10,21 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://*.googleusercontent.com https://cdn-icons-png.flaticon.com https://api.qrserver.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.telegram.org;">
   <script>
-    if (new URLSearchParams(location.search).get('pgCoach') === '1') {
-      document.documentElement.classList.add('pg-coach-mode');
-    }
+    try {
+      if (new URLSearchParams(location.search).get('pgCoach') === '1') {
+        document.documentElement.classList.add('pg-coach-mode');
+      }
+      var savedTheme = localStorage.getItem('pg_studio_theme_v1');
+      if (savedTheme === 'emerald' || savedTheme === 'light' || savedTheme === 'gold') {
+        document.documentElement.setAttribute('data-pg-theme', savedTheme);
+      }
+    } catch (e) {}
   </script>
-  <title>Power Gym - بور جم | المنظومة الذكية لإدارة القاعة</title>
+  <title>Power Gym - بور جم | استوديو الإدارة الذكي</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#08080b">
+  <meta name="theme-color" content="#07070b">
 
   <script src="storage-shim.js"></script>
   <link rel="stylesheet" href="dist/app.css">
@@ -36,7 +42,7 @@
       <div class="w-28 h-28 rounded-3xl bg-zinc-900/95 border-2 border-amber-400/60 flex items-center justify-center mb-4 splash-logo-anim relative shadow-2xl p-2.5">
         <img src="logo.svg" alt="شعار Power Gym" class="w-full h-full object-contain">
         <span class="absolute -bottom-2.5 -right-2 bg-amber-400 text-zinc-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-lg tracking-wider">
-          POWER GYM
+          STUDIO v6.0
         </span>
       </div>
       <h1 id="splashGymTitle" class="text-2xl sm:text-3xl font-black text-white tracking-wide">
@@ -47,7 +53,6 @@
         <span>كربلاء المقدسة - الحر - قرب فلكة الثورة</span>
       </p>
 
-      <!-- شريط التقدم المطور مع مؤشر مراحل الإقلاع -->
       <div class="w-full mt-6 space-y-2.5">
         <div class="flex items-center justify-between text-[11px] font-bold">
           <span id="splashStageBadge" class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-amber-300">
@@ -113,33 +118,42 @@
     </div>
   </div>
 
-  <!-- إشعارات علوية -->
+  <!-- إشعارات علوية وحالة الشبكة -->
   <div id="toastContainer" class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="networkStatus" class="network-status hidden" role="status" aria-live="polite">
+    <i class="fa-solid fa-wifi text-amber-400"></i>
+    <span>وضع عدم الاتصال — الحفظ محلي تلقائي</span>
+  </div>
 
-  <!-- القائمة الجانبية الموحدة والمرتبة -->
+  <!-- القائمة الجانبية القابلة للطي والتوسيع -->
   <div id="mobileMenuBackdrop" class="fixed inset-0 z-40 hidden bg-black/80 backdrop-blur-sm lg:hidden" onclick="closeMobileMenu()"></div>
-  <aside id="desktopSidebar" class="fixed right-0 top-0 bottom-0 z-50 hidden w-72 flex-col border-l border-amber-500/15 bg-[#09090d]/95 shadow-2xl backdrop-blur-xl lg:z-30 lg:flex">
-    <div id="sidebarBrandHeader" class="border-b border-zinc-800/80 p-4">
-      <div class="flex items-center gap-3">
-        <div class="h-12 w-12 rounded-2xl border border-amber-400/40 bg-zinc-900 p-1.5 shrink-0 shadow-lg">
-          <img src="logo.svg" alt="شعار Power Gym" class="h-full w-full object-contain">
+  <aside id="desktopSidebar" class="fixed right-0 top-0 bottom-0 z-50 hidden flex-col border-l border-amber-500/15 bg-[#09090d]/95 shadow-2xl backdrop-blur-xl lg:z-30 lg:flex">
+    <div id="sidebarBrandHeader" class="border-b border-zinc-800/80 p-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="h-11 w-11 rounded-2xl border border-amber-400/40 bg-zinc-900 p-1.5 shrink-0 shadow-lg">
+            <img src="logo.svg" alt="شعار Power Gym" class="h-full w-full object-contain">
+          </div>
+          <div class="min-w-0 pg-sidebar-hide-collapsed">
+            <p id="sidebarGymTitle" class="truncate text-sm font-black text-white">Power Gym</p>
+            <p class="text-[10px] font-bold text-amber-400">استوديو الإدارة v6.0</p>
+          </div>
         </div>
-        <div class="min-w-0">
-          <p id="sidebarGymTitle" class="truncate text-base font-black text-white">Power Gym</p>
-          <p class="text-[11px] font-bold text-amber-400">نادي القمة الرياضي</p>
-        </div>
+        <button type="button" onclick="pgToggleSidebarCollapse?.()" title="طي أو توسيع القائمة الجانبية" class="hidden lg:inline-flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-amber-300 shrink-0">
+          <i id="pgSidebarCollapseIcon" class="fa-solid fa-angles-right text-xs"></i>
+        </button>
       </div>
 
       <!-- لوحة الوصول السريع 2×2 -->
       <div class="pg-sidebar-dock">
         <button type="button" onclick="openAddModal(); closeMobileMenu();" class="pg-dock-tile">
-          <i class="fa-solid fa-user-plus text-amber-400"></i><span>لاعب جديد</span>
+          <i class="fa-solid fa-user-plus text-amber-400"></i><span>مشترك جديد</span>
         </button>
-        <button type="button" onclick="pgOpenAttendance?.(); closeMobileMenu();" class="pg-dock-tile">
-          <i class="fa-solid fa-qrcode text-emerald-400"></i><span>حضور QR</span>
+        <button type="button" onclick="pgSwitchWorkspace?.('gate'); closeMobileMenu();" class="pg-dock-tile">
+          <i class="fa-solid fa-id-card-clip text-emerald-400"></i><span>بوابة الدخول</span>
         </button>
         <button type="button" onclick="openSmartWhatsAppCenter?.('soon'); closeMobileMenu();" class="pg-dock-tile">
-          <i class="fa-brands fa-whatsapp text-emerald-400"></i><span>واتساب</span>
+          <i class="fa-brands fa-whatsapp text-emerald-400"></i><span>مركز واتساب</span>
         </button>
         <button type="button" onclick="openDailyReport?.(); closeMobileMenu();" class="pg-dock-tile">
           <i class="fa-solid fa-chart-pie text-amber-300"></i><span>تقرير اليوم</span>
@@ -147,99 +161,113 @@
       </div>
     </div>
 
-    <nav aria-label="القائمة الرئيسية" class="flex-1 space-y-2.5 overflow-y-auto p-3">
+    <nav aria-label="القائمة الرئيسية" class="flex-1 space-y-2.5 overflow-y-auto p-2.5">
       <section class="pg-nav-group">
-        <h2 class="pg-nav-group__title"><i class="fa-solid fa-bolt"></i> الإدارة</h2>
-        <button onclick="scrollToPlayersDirectory(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-users"></i><span>سجل اللاعبين</span><span id="sidebarPlayerCount" class="mr-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-black text-amber-300">0</span>
+        <h2 class="pg-nav-group__title"><i class="fa-solid fa-compass"></i><span>شاشات العمل الرئيسية</span></h2>
+        <button data-ws-link="all" onclick="pgSwitchWorkspace?.('all'); closeMobileMenu();" class="sidebar-link is-active" title="غرفة القيادة الموحدة">
+          <i class="fa-solid fa-gauge-high"></i><span>غرفة القيادة الموحدة</span>
         </button>
-        <button data-nav-key="attendance" onclick="pgOpenAttendance?.(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-clipboard-check"></i><span>الحضور والانصراف</span>
+        <button data-ws-link="gate" onclick="pgSwitchWorkspace?.('gate'); closeMobileMenu();" class="sidebar-link" title="بوابة الاستقبال والحضور الفوري">
+          <i class="fa-solid fa-qrcode"></i><span>بوابة الاستقبال والحضور</span>
         </button>
-        <button onclick="openSmartCalendarModal(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-calendar-days"></i><span>التقويم الذكي</span>
+        <button data-ws-link="members" onclick="pgSwitchWorkspace?.('members'); closeMobileMenu();" class="sidebar-link" title="سجل المشتركين الذكي">
+          <i class="fa-solid fa-users"></i><span>سجل المشتركين</span><span id="sidebarPlayerCount" class="mr-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-black text-amber-300 pg-sidebar-hide-collapsed">0</span>
         </button>
-        <button data-nav-key="smart-ops" onclick="openFreezeModal?.(); closeMobileMenu();" class="sidebar-link">
+        <button data-ws-link="insights" onclick="pgSwitchWorkspace?.('insights'); closeMobileMenu();" class="sidebar-link" title="مركز التحليلات ولوحة الأبطال">
+          <i class="fa-solid fa-trophy"></i><span>التحليلات ولوحة الأبطال</span>
+        </button>
+      </section>
+
+      <section class="pg-nav-group">
+        <h2 class="pg-nav-group__title"><i class="fa-solid fa-bolt"></i><span>التشغيل والمتابعة</span></h2>
+        <button data-nav-key="attendance" onclick="pgOpenAttendance?.(); closeMobileMenu();" class="sidebar-link" title="نافذة سجل الحضور الكامل">
+          <i class="fa-solid fa-clipboard-check"></i><span>سجل الحضور التفصيلي</span>
+        </button>
+        <button onclick="openSmartCalendarModal(); closeMobileMenu();" class="sidebar-link" title="التقويم الذكي وحاسبة التواريخ">
+          <i class="fa-solid fa-calendar-days"></i><span>التقويم وحاسبة التواريخ</span>
+        </button>
+        <button data-nav-key="smart-ops" onclick="openFreezeModal?.(); closeMobileMenu();" class="sidebar-link" title="تجميد الاشتراكات">
           <i class="fa-solid fa-snowflake"></i><span>تجميد الاشتراكات</span>
         </button>
-      </section>
-
-      <section class="pg-nav-group">
-        <h2 class="pg-nav-group__title"><i class="fa-solid fa-coins"></i> المالية</h2>
-        <button data-captain-only="1" onclick="openFinanceModal('profits'); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-chart-line"></i><span>الأرباح والمصاريف</span>
-        </button>
-        <button data-nav-key="smart-accounting" data-captain-only="1" onclick="openSmartAccountingModal?.(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-calculator"></i><span>المحاسب الذكي</span>
-        </button>
-        <button onclick="openFinanceModal('debts'); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-hand-holding-dollar"></i><span>ديون اللاعبين</span>
-        </button>
-        <button data-nav-key="receipts" onclick="openReceiptsModal?.(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-receipt"></i><span>الوصولات</span>
-        </button>
-        <button data-nav-key="monthly-report" onclick="openMonthlyReportModal?.(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-file-lines"></i><span>التقرير الشهري</span>
-        </button>
-      </section>
-
-      <section class="pg-nav-group">
-        <h2 class="pg-nav-group__title"><i class="fa-solid fa-sliders"></i> القاعة والنظام</h2>
-        <button data-nav-key="store-admin" onclick="openStoreAdmin?.(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-store"></i><span>متجر القاعة</span>
-        </button>
-        <button onclick="pgOpenInventory?.(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-boxes-stacked"></i><span>المخزن والمبيعات</span>
-        </button>
-        <button onclick="openSmartGymToolsModal?.(); closeMobileMenu();" class="sidebar-link">
+        <button onclick="openSmartGymToolsModal?.(); closeMobileMenu();" class="sidebar-link" title="حاسبات الحديد والدايت">
           <i class="fa-solid fa-dumbbell"></i><span>حاسبات الحديد والدايت</span>
         </button>
-        <button data-captain-only="1" onclick="pgOpenTrainers?.(); closeMobileMenu();" class="sidebar-link">
+      </section>
+
+      <section class="pg-nav-group">
+        <h2 class="pg-nav-group__title"><i class="fa-solid fa-coins"></i><span>الإدارة المالية</span></h2>
+        <button data-captain-only="1" onclick="openFinanceModal('profits'); closeMobileMenu();" class="sidebar-link" title="الأرباح والمصاريف">
+          <i class="fa-solid fa-chart-line"></i><span>الأرباح والمصاريف</span>
+        </button>
+        <button data-nav-key="smart-accounting" data-captain-only="1" onclick="openSmartAccountingModal?.(); closeMobileMenu();" class="sidebar-link" title="المحاسب الذكي">
+          <i class="fa-solid fa-calculator"></i><span>المحاسب الذكي</span>
+        </button>
+        <button onclick="openFinanceModal('debts'); closeMobileMenu();" class="sidebar-link" title="ديون اللاعبين">
+          <i class="fa-solid fa-hand-holding-dollar"></i><span>ديون ومدفوعات اللاعبين</span>
+        </button>
+        <button data-nav-key="receipts" onclick="openReceiptsModal?.(); closeMobileMenu();" class="sidebar-link" title="الوصولات الرسمية">
+          <i class="fa-solid fa-receipt"></i><span>الوصولات والفواتير</span>
+        </button>
+        <button data-nav-key="monthly-report" onclick="openMonthlyReportModal?.(); closeMobileMenu();" class="sidebar-link" title="التقرير الشهري">
+          <i class="fa-solid fa-file-lines"></i><span>التقرير الشهري للطباعة</span>
+        </button>
+      </section>
+
+      <section class="pg-nav-group">
+        <h2 class="pg-nav-group__title"><i class="fa-solid fa-sliders"></i><span>المخزن والنظام</span></h2>
+        <button onclick="pgOpenInventory?.(); closeMobileMenu();" class="sidebar-link" title="المخزن والمبيعات">
+          <i class="fa-solid fa-boxes-stacked"></i><span>المخزن والمبيعات</span>
+        </button>
+        <button data-nav-key="store-admin" onclick="openStoreAdmin?.(); closeMobileMenu();" class="sidebar-link" title="إدارة متجر القاعة">
+          <i class="fa-solid fa-store"></i><span>إدارة متجر القاعة</span>
+        </button>
+        <button data-captain-only="1" onclick="pgOpenTrainers?.(); closeMobileMenu();" class="sidebar-link" title="المدربون و QR المساعد">
           <i class="fa-solid fa-user-tie"></i><span>المدربون و QR المساعد</span>
         </button>
-        <button onclick="openFinanceModal('customize'); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-tags"></i><span>الأسعار والقاعة</span>
+        <button onclick="openFinanceModal('customize'); closeMobileMenu();" class="sidebar-link" title="الأسعار وهوية القاعة">
+          <i class="fa-solid fa-tags"></i><span>تخصيص الأسعار والقاعة</span>
         </button>
-        <button onclick="pgOpenTemplates?.(); closeMobileMenu();" class="sidebar-link">
+        <button onclick="pgOpenTemplates?.(); closeMobileMenu();" class="sidebar-link" title="قوالب رسائل الواتساب">
           <i class="fa-brands fa-whatsapp text-emerald-400"></i><span>قوالب الواتساب</span>
         </button>
-        <button data-pg-cloud-btn="1" data-captain-only="1" onclick="openCloudSyncModal?.(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-database"></i><span>قاعدة البيانات والمشرفين</span>
+        <button data-pg-cloud-btn="1" data-captain-only="1" onclick="openCloudSyncModal?.(); closeMobileMenu();" class="sidebar-link" title="قاعدة البيانات والمشرفين">
+          <i class="fa-solid fa-database"></i><span>السحابة ودعوة المشرفين</span>
         </button>
-        <button data-captain-only="1" onclick="openSettingsModal(); closeMobileMenu();" class="sidebar-link">
-          <i class="fa-solid fa-gear"></i><span>الإعدادات والنسخ</span>
+        <button data-captain-only="1" onclick="openSettingsModal(); closeMobileMenu();" class="sidebar-link" title="الإعدادات والنسخ الاحتياطي">
+          <i class="fa-solid fa-gear"></i><span>الحماية والنسخ الاحتياطي</span>
           <span id="botStatusDot" class="hidden"></span>
         </button>
-        <button onclick="lockSystemNow(); closeMobileMenu();" id="btnLockNow" class="sidebar-link text-rose-300 hover:bg-rose-500/10 hover:text-rose-200">
+        <button onclick="openAuditLogModal(); closeMobileMenu();" class="sidebar-link" title="سجل الحركات والأمان">
+          <i class="fa-solid fa-shield-halved"></i><span>سجل الحركات والأمان</span>
+        </button>
+        <button onclick="lockSystemNow(); closeMobileMenu();" id="btnLockNow" class="sidebar-link text-rose-300 hover:bg-rose-500/10 hover:text-rose-200" title="قفل الشاشة السريع">
           <i class="fa-solid fa-lock !text-rose-400"></i><span>قفل الشاشة السريع</span>
         </button>
-        <button onclick="pgSignOut?.(); closeMobileMenu();" class="sidebar-link text-zinc-400 hover:bg-zinc-800 hover:text-white">
+        <button onclick="pgSignOut?.(); closeMobileMenu();" class="sidebar-link text-zinc-400 hover:bg-zinc-800 hover:text-white" title="تسجيل الخروج">
           <i class="fa-solid fa-right-from-bracket !text-zinc-400"></i><span>تسجيل الخروج</span>
         </button>
       </section>
     </nav>
 
-    <div class="border-t border-zinc-800/80 px-4 py-2.5 flex items-center justify-between text-[10px]">
+    <div class="border-t border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between text-[10px] pg-sidebar-hide-collapsed">
       <span id="botStatusBadgeMobile" class="hidden"></span>
       <span class="font-bold text-zinc-400">Power Gym Studio</span>
-      <span class="text-amber-500/80 font-black">FRD v4.0</span>
+      <span class="text-amber-400 font-black">PRO v6.0</span>
     </div>
   </aside>
 
-  <!-- الهيدر العلوي المتجاوب مع كافة الشاشات -->
-  <div id="networkStatus" class="network-status hidden" role="status" aria-live="polite">
-    <i class="fa-solid fa-wifi text-amber-400"></i>
-    <span>وضع عدم الاتصال — التعديلات محفوظة محلياً</span>
-  </div>
-
-  <header class="sticky top-0 z-30 border-b border-amber-500/15 bg-[#08080b]/90 backdrop-blur-xl lg:mr-72">
+  <!-- الهيدر العلوي الفاخر المتجاوب -->
+  <header class="pg-top-header pg-main-offset sticky top-0 z-30 border-b border-amber-500/15 bg-[#08080b]/90 backdrop-blur-xl">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 py-2.5">
       <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <div class="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl border border-amber-400/35 bg-zinc-900 p-1 lg:hidden">
           <img src="logo.svg" alt="شعار Power Gym" class="h-full w-full object-contain">
         </div>
         <div class="min-w-0">
-          <h1 id="headerGymTitle" class="truncate text-sm sm:text-base font-black tracking-wide text-white md:text-lg">Power Gym <span class="text-amber-400">| بور جم</span></h1>
+          <div class="flex items-center gap-2">
+            <h1 id="headerGymTitle" class="truncate text-sm sm:text-base font-black tracking-wide text-white md:text-lg">Power Gym <span class="text-amber-400">| بور جم</span></h1>
+            <span id="pgLiveClockBadge" class="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-2.5 py-0.5 text-[10px] font-black text-amber-300" dir="ltr"></span>
+          </div>
           <p id="headerGymSubtitle" class="flex items-center gap-1.5 truncate text-[10px] font-semibold text-zinc-400 md:text-xs">
             <i class="fa-solid fa-location-dot text-amber-400"></i><span>كربلاء - الحر - قرب فلكة الثورة</span>
           </p>
@@ -247,283 +275,416 @@
       </div>
 
       <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <button type="button" onclick="openCommandPalette?.()" title="البحث الشامل والأوامر السريعة (Ctrl+K)" class="flex h-9 sm:h-auto items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/90 hover:border-amber-400/40 px-2.5 sm:px-3 py-2 text-xs font-bold text-zinc-300 transition">
-          <i class="fa-solid fa-bolt text-amber-400"></i>
-          <span class="hidden md:inline">أوامر وبحث سريع</span>
+        <button type="button" onclick="pgCycleStudioTheme?.()" id="pgThemeSwitchBtn" title="تغيير مظهر الواجهة الرئيسية (ذهبي / زمردي / نهاري)" class="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/90 hover:border-amber-400/40 text-amber-300 transition">
+          <i class="fa-solid fa-palette text-xs sm:text-sm"></i>
+        </button>
+
+        <button type="button" onclick="openCommandPalette?.()" title="البحث الشامل والأوامر السريعة (Ctrl+K)" class="flex h-9 items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/90 hover:border-amber-400/40 px-2.5 sm:px-3 text-xs font-bold text-zinc-300 transition">
+          <i class="fa-solid fa-magnifying-glass-bolt fa-bolt text-amber-400"></i>
+          <span class="hidden md:inline">بحث وأوامر</span>
           <kbd class="hidden xl:inline-block rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-black text-zinc-400" dir="ltr">Ctrl K</kbd>
         </button>
-        <a href="store.html" target="_blank" rel="noopener" title="فتح واجهة متجر القاعة للزبائن" class="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-300 transition">
-          <i class="fa-solid fa-bag-shopping"></i><span>واجهة المتجر</span>
-        </a>
-        <button type="button" onclick="pgOpenAttendance?.()" title="تسجيل حضور سريع بالباركود أو الكود" class="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 transition">
-          <i class="fa-solid fa-qrcode"></i><span>حضور سريع</span>
+
+        <button type="button" onclick="pgSwitchWorkspace?.('gate')" title="بوابة الاستقبال وفحص الدخول السريع" class="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 text-xs font-bold text-emerald-300 transition">
+          <i class="fa-solid fa-id-card-clip"></i><span>بوابة الدخول</span>
         </button>
-        <button onclick="openAddModal()" aria-label="تسجيل لاعب جديد" class="pg-cyber-btn pg-cyber-btn--sm">
+
+        <button onclick="openAddModal()" aria-label="تسجيل لاعب جديد" class="pg-cyber-btn pg-cyber-btn--sm h-9">
           <i class="fa-solid fa-user-plus"></i>
-          <span class="hidden xs:inline sm:inline">تسجيل لاعب</span>
+          <span class="hidden sm:inline">مشترك جديد</span>
         </button>
-        <button onclick="toggleMobileMenu()" id="mobileMenuToggle" aria-label="فتح القائمة الرئيسية" aria-expanded="false" class="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-amber-500/30 bg-zinc-900 text-base sm:text-lg text-amber-300 lg:hidden">
+
+        <button onclick="toggleMobileMenu()" id="mobileMenuToggle" aria-label="فتح القائمة الرئيسية" aria-expanded="false" class="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/30 bg-zinc-900 text-base text-amber-300 lg:hidden">
           <i class="fa-solid fa-bars"></i>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- حاوية المحتوى المتمركزة لجميع الشاشات -->
-  <div class="lg:mr-72">
-  <main class="mx-auto mt-4 sm:mt-5 max-w-7xl px-3 sm:px-5" id="playersDirectory">
+  <!-- حاوية الواجهة الرئيسية المتعددة الشاشات -->
+  <div class="pg-main-offset">
+    <main class="mx-auto mt-3.5 sm:mt-5 max-w-7xl px-3 sm:px-5 space-y-4 sm:space-y-5" id="playersDirectory">
 
-    <!-- بانر القيادة السينمائي بصورة القاعة -->
-    <section class="pg-hero-showcase" aria-label="ملخص القيادة">
-      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-        <div class="max-w-xl">
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/35 px-3 py-0.5 text-[11px] font-black text-amber-300">
-              <i class="fa-solid fa-crown"></i> منظومة إدارة القاعة الذكية v5.0
-            </span>
-            <span id="heroTodayDate" class="text-[11px] font-bold text-zinc-300 bg-black/45 px-2.5 py-0.5 rounded-full border border-white/10"></span>
+      <!-- شريط التبديل السريع بين مساحات العمل الرئيسية -->
+      <nav class="pg-ws-tabs no-scrollbar" aria-label="شاشات المنظومة الرئيسية">
+        <button type="button" data-ws-tab="all" onclick="pgSwitchWorkspace('all')" class="pg-ws-tab is-active">
+          <i class="fa-solid fa-gauge-high text-amber-400"></i>
+          <span>غرفة القيادة الموحدة</span>
+        </button>
+        <button type="button" data-ws-tab="gate" onclick="pgSwitchWorkspace('gate')" class="pg-ws-tab">
+          <i class="fa-solid fa-id-card-clip text-emerald-400"></i>
+          <span>بوابة الاستقبال والحضور</span>
+          <span id="wsGateBadge" class="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black text-emerald-300">0</span>
+        </button>
+        <button type="button" data-ws-tab="members" onclick="pgSwitchWorkspace('members')" class="pg-ws-tab">
+          <i class="fa-solid fa-users text-amber-300"></i>
+          <span>سجل المشتركين الذكي</span>
+          <span id="wsMembersBadge" class="rounded-full bg-zinc-800 px-1.5 py-0.5 text-[10px] font-black text-zinc-300">0</span>
+        </button>
+        <button type="button" data-ws-tab="insights" onclick="pgSwitchWorkspace('insights')" class="pg-ws-tab">
+          <i class="fa-solid fa-trophy text-amber-400"></i>
+          <span>التحليلات ولوحة الأبطال</span>
+        </button>
+      </nav>
+
+      <!-- ================= 1. قسم القيادة التنفيذية (Overview) ================= -->
+      <div id="pgOverviewSection" class="space-y-4 sm:space-y-5">
+
+        <!-- بانر القيادة السينمائي مع شريط فحص وحضور فوري مدمج -->
+        <section class="pg-hero-showcase" aria-label="ملخص القيادة">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+            <div class="xl:col-span-7">
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/35 px-3 py-0.5 text-[11px] font-black text-amber-300">
+                  <i class="fa-solid fa-crown"></i> استوديو إدارة القاعة المتكامل
+                </span>
+                <span id="heroTodayDate" class="text-[11px] font-bold text-zinc-200 bg-black/50 px-2.5 py-0.5 rounded-full border border-white/10"></span>
+              </div>
+              <h2 class="text-xl sm:text-2xl md:text-3xl font-black text-white leading-snug">غرفة قيادة <span class="text-amber-400">Power Gym</span></h2>
+              <p class="text-xs md:text-sm text-zinc-300 mt-1">تحكم فوري بالحضور، الاشتراكات، الذمم المالية، والتقارير الذكية بتجربة مصممة للهاتف والتابلت والحاسوب.</p>
+
+              <div class="flex flex-wrap items-center gap-2 mt-3.5">
+                <button onclick="openSmartWhatsAppCenter?.('soon')" class="pg-btn pg-btn--ghost">
+                  <i class="fa-brands fa-whatsapp text-emerald-400"></i> مركز الواتساب
+                </button>
+                <button onclick="openReceiptsModal?.()" class="pg-btn pg-btn--ghost">
+                  <i class="fa-solid fa-receipt text-amber-300"></i> الوصولات
+                </button>
+                <button onclick="openMonthlyReportModal?.()" class="pg-btn pg-btn--ghost">
+                  <i class="fa-solid fa-file-lines text-amber-400"></i> التقرير الشهري
+                </button>
+                <button onclick="pgDailyClose?.()" data-captain-only="1" class="pg-btn pg-btn--ghost">
+                  <i class="fa-solid fa-cash-register text-emerald-300"></i> إغلاق الصندوق
+                </button>
+                <button onclick="pgCloudSyncNow?.()" class="pg-btn pg-btn--ghost">
+                  <i class="fa-solid fa-cloud-arrow-up text-sky-400"></i> مزامنة الآن
+                </button>
+              </div>
+            </div>
+
+            <!-- كبسولة الاستقبال السريع المدمجة داخل الهيرو -->
+            <div class="xl:col-span-5 rounded-2xl bg-black/70 backdrop-blur-md border border-amber-400/30 p-3.5 sm:p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                  <i class="fa-solid fa-bolt"></i> تسجيل حضور وفحص فوري للاعب
+                </span>
+                <div class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-black text-emerald-300">
+                  <span>حضور اليوم:</span>
+                  <strong id="heroTodayAttendance">0</strong>
+                </div>
+              </div>
+              <form onsubmit="pgSubmitHeroQuickCheck(event)" class="flex gap-2">
+                <input id="pgHeroQuickCheckInput" type="text" autocomplete="off" placeholder="اكتب كود اللاعب (PG-...) أو الهاتف أو الاسم..." class="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950/90 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">
+                <button type="submit" class="gold-gradient rounded-xl px-4 py-2 text-xs font-black whitespace-nowrap">دخول ✓</button>
+              </form>
+              <div id="pgHeroGateFeedback" class="hidden rounded-xl px-3 py-2 text-xs font-bold"></div>
+            </div>
           </div>
-          <h2 class="text-xl sm:text-2xl md:text-3xl font-black text-white leading-snug">أهلاً بك في <span class="text-amber-400">Power Gym</span></h2>
-          <p class="text-xs md:text-sm text-zinc-300 mt-1.5">إدارة متكاملة للمشتركين، الحضور الفوري، المالية، المتجر الفرعي، وإشعارات الواتساب من شاشة واحدة متجاوبة.</p>
+        </section>
+
+        <!-- بطاقات المؤشرات التنفيذية الـ 6 (Bento KPIs) -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
+          <button type="button" onclick="pgSwitchWorkspace('members'); setFilter('all');" class="pg-kpi-card border-r-4 border-r-amber-400">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-zinc-400 text-[11px] font-bold">إجمالي المشتركين</span>
+              <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-sm"><i class="fa-solid fa-users"></i></span>
+            </div>
+            <div>
+              <p id="statTotal" class="text-2xl font-black text-white">0</p>
+              <p id="statTotalSub" class="text-[10px] font-bold text-zinc-500 mt-0.5">قاعدة القاعة المسجلة</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="pgSwitchWorkspace('members'); setFilter('active');" class="pg-kpi-card border-r-4 border-r-emerald-500">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-zinc-400 text-[11px] font-bold">اشتراك فعّال</span>
+              <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-sm"><i class="fa-solid fa-circle-check"></i></span>
+            </div>
+            <div>
+              <p id="statActive" class="text-2xl font-black text-emerald-400">0</p>
+              <p id="statActiveSub" class="text-[10px] font-bold text-emerald-400/80 mt-0.5">جاهزون للتمرين</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="pgSwitchWorkspace('members'); setFilter('soon');" class="pg-kpi-card border-r-4 border-r-amber-400">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-zinc-400 text-[11px] font-bold">ينتهي قريباً</span>
+              <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-sm"><i class="fa-solid fa-bell"></i></span>
+            </div>
+            <div>
+              <p id="statSoon" class="text-2xl font-black text-amber-400">0</p>
+              <p class="text-[10px] font-bold text-amber-300/80 mt-0.5">خلال 3 أيام</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="pgSwitchWorkspace('members'); setFilter('expired');" class="pg-kpi-card border-r-4 border-r-rose-500">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-zinc-400 text-[11px] font-bold">اشتراك منتهي</span>
+              <span class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center text-sm"><i class="fa-solid fa-circle-xmark"></i></span>
+            </div>
+            <div>
+              <p id="statExpired" class="text-2xl font-black text-rose-400">0</p>
+              <p class="text-[10px] font-bold text-rose-300/80 mt-0.5">بانتظار التجديد</p>
+            </div>
+          </button>
+
+          <button type="button" data-captain-only="1" onclick="openFinanceModal('profits')" class="pg-kpi-card border-r-4 border-r-amber-300">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-zinc-400 text-[11px] font-bold">صافي الأرباح</span>
+              <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center text-sm"><i class="fa-solid fa-sack-dollar"></i></span>
+            </div>
+            <div>
+              <p id="statRevenue" class="text-base sm:text-lg font-black text-amber-300 truncate">0 <span class="text-[10px]">د.ع</span></p>
+              <p class="text-[10px] font-bold text-zinc-500 mt-0.5">اضغط للتفاصيل</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="openFinanceModal('debts')" class="pg-kpi-card border-r-4 border-r-rose-400">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-zinc-400 text-[11px] font-bold">الديون المتبقية</span>
+              <span class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center text-sm"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+            </div>
+            <div>
+              <p id="statDebt" class="text-base sm:text-lg font-black text-rose-300 truncate">0 <span class="text-[10px]">د.ع</span></p>
+              <p id="statDebtCountSub" class="text-[10px] font-bold text-zinc-500 mt-0.5">ذمم اللاعبين</p>
+            </div>
+          </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="rounded-2xl bg-black/65 backdrop-blur-md border border-emerald-500/35 px-3.5 py-2 text-center">
-            <span class="block text-[10px] font-bold text-zinc-400">حضور اليوم</span>
-            <span id="heroTodayAttendance" class="text-lg sm:text-xl font-black text-emerald-400">0</span>
+        <!-- شبكة التحليلات الحية (3 بطاقات ذكية) -->
+        <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" aria-label="تحليلات القاعة المباشرة">
+          <div class="card-bg rounded-2xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-xs font-black text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-chart-pie text-emerald-400"></i> صحة وتوزيع الاشتراكات
+              </h3>
+              <button type="button" onclick="pgSwitchWorkspace('insights')" class="text-[10px] font-black text-amber-300 hover:underline">تحليل مفصّل ←</button>
+            </div>
+            <div id="pgHealthChart"></div>
           </div>
-          <button onclick="openStoreAdmin?.()" class="pg-btn pg-btn--ghost">
-            <i class="fa-solid fa-store text-amber-400"></i> متجر القاعة
-          </button>
-          <button onclick="openSmartWhatsAppCenter?.('soon')" class="pg-btn pg-btn--ghost">
-            <i class="fa-brands fa-whatsapp text-emerald-400"></i> واتساب ذكي
-          </button>
-          <button onclick="openMonthlyReportModal?.()" class="pg-btn pg-btn--ghost">
-            <i class="fa-solid fa-file-lines text-amber-400"></i> التقرير الشهري
-          </button>
-          <button onclick="pgCloudSyncNow?.()" class="pg-btn pg-btn--ghost">
-            <i class="fa-solid fa-cloud-arrow-up text-sky-400"></i> مزامنة
-          </button>
-        </div>
-      </div>
-    </section>
 
-    <!-- بطاقات الإحصائيات الـ 6 -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3 mb-4 sm:mb-5">
-      <button type="button" onclick="setFilter('all')" class="pg-kpi-card border-r-4 border-r-amber-400">
-        <div class="min-w-0">
-          <p class="text-zinc-400 text-[10px] sm:text-[11px] font-bold truncate">إجمالي اللاعبين</p>
-          <p id="statTotal" class="text-xl sm:text-2xl font-black text-white mt-0.5">0</p>
-        </div>
-        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-base sm:text-lg">
-          <i class="fa-solid fa-users"></i>
-        </div>
-      </button>
+          <div class="card-bg rounded-2xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-black text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-wave-square text-amber-400"></i> نبض الحضور (آخر 7 أيام)
+              </h3>
+              <button type="button" onclick="pgSwitchWorkspace('gate')" class="text-[10px] font-black text-emerald-300 hover:underline">بوابة الاستقبال ←</button>
+            </div>
+            <div id="pgAttendancePulse"></div>
+          </div>
 
-      <button type="button" onclick="setFilter('active')" class="pg-kpi-card border-r-4 border-r-emerald-500">
-        <div class="min-w-0">
-          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">اشتراك فعّال</p>
-          <p id="statActive" class="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5">0</p>
-        </div>
-        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-base sm:text-lg">
-          <i class="fa-solid fa-circle-check"></i>
-        </div>
-      </button>
+          <div class="card-bg rounded-2xl p-4 flex flex-col justify-between md:col-span-2 xl:col-span-1">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-xs font-black text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-signal text-amber-300"></i> حالة ازدحام الأقسام
+              </h3>
+              <span class="text-[10px] font-bold text-zinc-400">اضغط للتغيير</span>
+            </div>
+            <div id="pgLiveCrowdBox"></div>
+          </div>
+        </section>
 
-      <button type="button" onclick="setFilter('soon')" class="pg-kpi-card border-r-4 border-r-amber-400">
-        <div class="min-w-0">
-          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">ينتهي قريباً</p>
-          <p id="statSoon" class="text-xl sm:text-2xl font-black text-amber-400 mt-0.5">0</p>
-        </div>
-        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-base sm:text-lg">
-          <i class="fa-solid fa-bell"></i>
-        </div>
-      </button>
-
-      <button type="button" onclick="setFilter('expired')" class="pg-kpi-card border-r-4 border-r-rose-500">
-        <div class="min-w-0">
-          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">اشتراك منتهي</p>
-          <p id="statExpired" class="text-xl sm:text-2xl font-black text-rose-400 mt-0.5">0</p>
-        </div>
-        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-base sm:text-lg">
-          <i class="fa-solid fa-circle-xmark"></i>
-        </div>
-      </button>
-
-      <button type="button" data-captain-only="1" onclick="openFinanceModal('profits')" class="pg-kpi-card border-r-4 border-r-purple-500">
-        <div class="min-w-0">
-          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">صافي الأرباح</p>
-          <p id="statRevenue" class="text-sm sm:text-base font-black text-purple-300 mt-1 truncate">0 <span class="text-[10px]">د.ع</span></p>
-        </div>
-        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center text-base sm:text-lg">
-          <i class="fa-solid fa-sack-dollar"></i>
-        </div>
-      </button>
-
-      <button type="button" onclick="openFinanceModal('debts')" class="pg-kpi-card border-r-4 border-r-rose-400">
-        <div class="min-w-0">
-          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">الديون المتبقية</p>
-          <p id="statDebt" class="text-sm sm:text-base font-black text-rose-300 mt-1 truncate">0 <span class="text-[10px]">د.ع</span></p>
-        </div>
-        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-base sm:text-lg">
-          <i class="fa-solid fa-hand-holding-dollar"></i>
-        </div>
-      </button>
-    </div>
-
-    <!-- شريط التحليلات الحية وحالة ازدحام القاعة (3 بطاقات ذكية متجاوبة) -->
-    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-4 sm:mb-5" aria-label="تحليلات القاعة المباشرة">
-      <div class="card-bg rounded-2xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between mb-2.5">
-          <h3 class="text-xs font-black text-white flex items-center gap-1.5">
-            <i class="fa-solid fa-chart-pie text-emerald-400"></i> صحة وتوزيع الاشتراكات
-          </h3>
-          <span class="text-[10px] font-bold text-zinc-400">تحديث لحظي</span>
-        </div>
-        <div id="pgHealthChart"></div>
+        <!-- متابعة الاشتراكات العاجلة -->
+        <section id="dailyFollowUp" class="card-bg rounded-2xl p-4 md:p-5" aria-labelledby="dailyFollowUpTitle">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <h2 id="dailyFollowUpTitle" class="flex items-center gap-2 text-sm font-black text-white">
+                <i class="fa-solid fa-bell-concierge text-amber-400" aria-hidden="true"></i>
+                قائمة المتابعة والتجديد العاجل
+              </h2>
+              <p class="mt-0.5 text-[11px] font-semibold text-zinc-400">المشتركون المنتهية اشتراكاتهم أو القريبة — جدّد أو أرسل تذكير واتساب فوراً</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="followUpCount" class="rounded-full border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-black text-amber-300">0 يحتاج متابعة</span>
+              <button type="button" onclick="pgSwitchWorkspace('members'); setFilter('followup');" class="rounded-xl border border-zinc-700 px-3 py-1.5 text-[11px] font-bold text-zinc-300 transition hover:border-amber-400/40 hover:text-white">
+                عرض الكل <i class="fa-solid fa-arrow-left mr-1" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <div id="dailyFollowUpList" class="daily-follow-up-list" aria-live="polite"></div>
+        </section>
       </div>
 
-      <div class="card-bg rounded-2xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-black text-white flex items-center gap-1.5">
-            <i class="fa-solid fa-wave-square text-amber-400"></i> نبض الحضور (آخر 7 أيام)
-          </h3>
-          <button type="button" onclick="pgOpenAttendance?.()" class="text-[10px] font-black text-amber-300 hover:underline">سجل الحضور ←</button>
-        </div>
-        <div id="pgAttendancePulse"></div>
-      </div>
+      <!-- ================= 2. بوابة الاستقبال والحضور المباشر (Reception Gate) ================= -->
+      <section id="pgGateWorkspace" class="hidden space-y-4" aria-label="بوابة الاستقبال والحضور">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 card-bg rounded-3xl p-4 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+              <div>
+                <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                  <i class="fa-solid fa-id-card-clip text-emerald-400"></i>
+                  <span>بوابة الاستقبال وفحص العضوية الفوري</span>
+                </h2>
+                <p class="text-xs text-zinc-400 mt-0.5">امسح باركود البطاقة أو اكتب الكود / الهاتف / الاسم للتحقق وتسجيل الدخول</p>
+              </div>
+              <button type="button" onclick="pgToggleGateCamera()" id="pgGateCamBtn" class="rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 px-3.5 py-2 text-xs font-black text-amber-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-camera"></i><span>قارئ الكاميرا QR</span>
+              </button>
+            </div>
 
-      <div class="card-bg rounded-2xl p-4 flex flex-col justify-between md:col-span-2 xl:col-span-1">
-        <div class="flex items-center justify-between mb-2.5">
-          <h3 class="text-xs font-black text-white flex items-center gap-1.5">
-            <i class="fa-solid fa-signal text-sky-400"></i> حالة ازدحام الأقسام
-          </h3>
-          <span class="text-[10px] font-bold text-zinc-400">اضغط للتغيير</span>
-        </div>
-        <div id="pgLiveCrowdBox"></div>
-      </div>
-    </section>
+            <div id="pgGateScannerWrap" class="hidden rounded-2xl overflow-hidden border border-amber-500/40 bg-black p-2"></div>
 
-    <!-- متابعة الاشتراكات -->
-    <section id="dailyFollowUp" class="card-bg mb-4 sm:mb-5 rounded-2xl p-4 md:p-5" aria-labelledby="dailyFollowUpTitle">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-        <div>
-          <h2 id="dailyFollowUpTitle" class="flex items-center gap-2 text-sm font-black text-white">
-            <i class="fa-solid fa-list-check text-cyan-400" aria-hidden="true"></i>
-            متابعة الاشتراكات العاجلة
-          </h2>
-          <p class="mt-0.5 text-[11px] font-semibold text-slate-400">الأقرب للاستحقاق أولاً — جدّد الاشتراك مباشرة بضغطة واحدة</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <span id="followUpCount" class="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1 text-[11px] font-black text-cyan-200">0 يحتاج متابعة</span>
-          <button type="button" onclick="setFilter('followup')" class="rounded-xl border border-slate-700 px-3 py-1.5 text-[11px] font-bold text-slate-300 transition hover:border-cyan-400/40 hover:text-white">
-            عرض القائمة <i class="fa-solid fa-arrow-left mr-1" aria-hidden="true"></i>
-          </button>
-        </div>
-      </div>
-      <div id="dailyFollowUpList" class="daily-follow-up-list" aria-live="polite"></div>
-    </section>
+            <form onsubmit="pgSubmitGateDesk(event)" class="relative">
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="relative flex-1">
+                  <i class="fa-solid fa-qrcode absolute right-4 top-1/2 -translate-y-1/2 text-amber-400"></i>
+                  <input id="pgGateSearchInput" type="text" autocomplete="off" oninput="pgRenderGateSuggestions(this.value)" placeholder="ادخل كود العضوية (PG-1001) أو رقم الهاتف أو اسم المشترك..." class="w-full rounded-2xl border border-zinc-700 bg-zinc-950 pr-11 pl-4 py-3.5 text-sm font-bold text-white focus:border-amber-400 focus:outline-none">
+                </div>
+                <button type="submit" class="gold-gradient rounded-2xl px-6 py-3.5 text-sm font-black flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-door-open"></i><span>فحص وتسجيل دخول</span>
+                </button>
+              </div>
+              <div id="pgGateSuggestions" class="hidden mt-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-1.5 space-y-1 max-h-56 overflow-y-auto shadow-2xl"></div>
+            </form>
 
-    <!-- شريط البحث والفلترة المتقدم -->
-    <div class="card-bg p-3.5 sm:p-4 rounded-2xl mb-4 sm:mb-5 space-y-3">
-      <div class="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
-        <div class="relative w-full lg:w-96 shrink-0">
-          <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
-          <input type="text" id="searchInput" oninput="renderPlayers()" aria-keyshortcuts="/" title="بحث سريع — اضغط / للانتقال إلى البحث" placeholder="ابحث بالاسم، رقم الموبايل، أو كود اللاعب..." class="w-full bg-slate-950 border border-slate-700/80 rounded-xl pr-10 pl-9 py-2.5 text-sm focus:outline-none focus:border-amber-400 text-white">
-          <button type="button" id="clearSearchBtn" onclick="document.getElementById('searchInput').value=''; renderPlayers();" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg bg-slate-800 text-slate-300 hover:text-white items-center justify-center text-xs" aria-label="مسح البحث">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
+            <!-- بطاقة تصريح الدخول البصرية -->
+            <div id="pgGatePassResult" class="pg-gate-pass text-center py-8 text-zinc-400">
+              <i class="fa-solid fa-id-badge text-4xl text-amber-400/60 mb-2"></i>
+              <p class="text-sm font-black text-white">بانتظار مسح بطاقة اللاعب أو البحث عنه</p>
+              <p class="text-xs text-zinc-400 mt-1">ستظهر هنا حالة الاشتراك، الأيام المتبقية، وأي ذمم مالية فور الإدخال</p>
+            </div>
+          </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
-          <button onclick="setFilter('all')" id="flt-all" class="filter-btn pg-filter-pill is-active">الكل</button>
-          <button onclick="setFilter('followup')" id="flt-followup" class="filter-btn pg-filter-pill">تحتاج متابعة 🔔</button>
-          <button onclick="setFilter('active')" id="flt-active" class="filter-btn pg-filter-pill">الفعّالين 🟢</button>
-          <button onclick="setFilter('soon')" id="flt-soon" class="filter-btn pg-filter-pill">ينتهي قريباً 🟡</button>
-          <button onclick="setFilter('expired')" id="flt-expired" class="filter-btn pg-filter-pill">المنتهية 🔴</button>
-          <button onclick="setFilter('frozen')" id="flt-frozen" class="filter-btn pg-filter-pill">مجمّد ❄️</button>
-          <button onclick="setFilter('debt')" id="flt-debt" class="filter-btn pg-filter-pill">عليه دين 💰</button>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-800/80 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="planFilterSelect" onchange="renderPlayers()" aria-label="تصفية حسب القسم" class="bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-slate-200 font-bold focus:border-amber-400 focus:outline-none">
-            <option value="all">كل الأقسام</option>
-            <option value="حديد">حديد عام</option>
-            <option value="كارديو">أجهزة وكارديو</option>
-            <option value="VIP">شامل VIP</option>
-            <option value="تدريب خاص">تدريب خاص</option>
-          </select>
-
-          <select id="sortSelect" onchange="renderPlayers()" aria-label="ترتيب المشتركين" class="bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-slate-200 font-bold focus:border-amber-400 focus:outline-none">
-            <option value="newest">الأحدث تسجيلاً</option>
-            <option value="expiry_asc">الأقرب انتهاءً</option>
-            <option value="attendance_desc">الأكثر التزاماً وحضوراً 🔥</option>
-            <option value="name_asc">الاسم (أ - ي)</option>
-            <option value="debt_desc">الأعلى ديناً</option>
-          </select>
-
-          <span id="playersCountLabel" class="text-[11px] font-bold text-zinc-400 px-1"></span>
-        </div>
-
-        <div class="flex items-center gap-2 mr-auto sm:mr-0">
-          <button onclick="exportToExcelCSV()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-file-csv"></i>
-            <span class="hidden sm:inline">تصدير Excel</span>
-          </button>
-
-          <div class="bg-slate-950 p-1 rounded-lg border border-slate-800 flex items-center">
-            <button onclick="setViewMode('cards')" id="viewCardsBtn" class="px-2.5 py-1 rounded-md bg-cyan-400 text-slate-950 font-black transition" title="عرض البطاقات">
-              <i class="fa-solid fa-grip"></i>
-            </button>
-            <button onclick="setViewMode('table')" id="viewTableBtn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-bold transition" title="عرض الجدول">
-              <i class="fa-solid fa-table-list"></i>
-            </button>
+          <!-- سجل الحاضرين اليوم مباشرة -->
+          <div class="lg:col-span-5 card-bg rounded-3xl p-4 sm:p-6 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-3">
+                <div>
+                  <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-amber-400"></i>
+                    <span>سجل حضور اليوم المباشر</span>
+                  </h3>
+                  <p class="text-[11px] text-zinc-400">تحديث فوري مع كل تسجيل دخول</p>
+                </div>
+                <span id="pgGateTodayCount" class="rounded-2xl bg-emerald-500/15 border border-emerald-500/35 px-3 py-1 text-sm font-black text-emerald-400">0</span>
+              </div>
+              <div id="pgGateTodayList" class="space-y-2 max-h-[420px] overflow-y-auto pr-0.5"></div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </section>
 
-    <!-- شبكة بطاقات اللاعبين المتجاوبة لجميع الشاشات -->
-    <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4"></div>
+      <!-- ================= 3. مركز التحليلات ولوحة شرف الأبطال (Insights Hub) ================= -->
+      <section id="pgInsightsWorkspace" class="hidden space-y-4" aria-label="مركز التحليلات والمالية">
+        <div id="pgInsightsContent" class="space-y-4"></div>
+      </section>
 
-    <!-- جدول اللاعبين -->
-    <div id="playersTableContainer" class="hidden card-bg rounded-2xl overflow-hidden border border-slate-800">
-      <div class="overflow-x-auto">
-        <table class="w-full text-right text-xs min-w-[680px]">
-          <thead class="bg-slate-900/90 text-slate-300 border-b border-slate-800 font-black">
-            <tr>
-              <th class="p-3.5">اللاعب</th>
-              <th class="p-3.5">الكود / القسم</th>
-              <th class="p-3.5">الموبايل</th>
-              <th class="p-3.5">البدء والانتهاء</th>
-              <th class="p-3.5">المالية</th>
-              <th class="p-3.5">الحالة</th>
-              <th class="p-3.5 text-center">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody id="playersTableBody" class="divide-y divide-slate-800"></tbody>
-        </table>
+      <!-- ================= 4. سجل المشتركين الذكي (Members Directory) ================= -->
+      <div id="pgMembersSection" class="space-y-4">
+        <div class="card-bg p-3.5 sm:p-4 rounded-2xl space-y-3">
+          <div class="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
+            <div class="relative w-full lg:w-96 shrink-0">
+              <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"></i>
+              <input type="text" id="searchInput" oninput="renderPlayers()" aria-keyshortcuts="/" title="بحث سريع — اضغط / للانتقال إلى البحث" placeholder="ابحث بالاسم، رقم الموبايل، أو كود اللاعب..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl pr-10 pl-9 py-2.5 text-sm focus:outline-none focus:border-amber-400 text-white">
+              <button type="button" id="clearSearchBtn" onclick="document.getElementById('searchInput').value=''; renderPlayers();" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white items-center justify-center text-xs" aria-label="مسح البحث">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
+              <button onclick="setFilter('all')" id="flt-all" class="filter-btn pg-filter-pill is-active">الكل</button>
+              <button onclick="setFilter('followup')" id="flt-followup" class="filter-btn pg-filter-pill">تحتاج متابعة 🔔</button>
+              <button onclick="setFilter('active')" id="flt-active" class="filter-btn pg-filter-pill">الفعّالين 🟢</button>
+              <button onclick="setFilter('soon')" id="flt-soon" class="filter-btn pg-filter-pill">ينتهي قريباً 🟡</button>
+              <button onclick="setFilter('expired')" id="flt-expired" class="filter-btn pg-filter-pill">المنتهية 🔴</button>
+              <button onclick="setFilter('frozen')" id="flt-frozen" class="filter-btn pg-filter-pill">مجمّد ❄️</button>
+              <button onclick="setFilter('debt')" id="flt-debt" class="filter-btn pg-filter-pill">عليه دين 💰</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-zinc-800/80 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="planFilterSelect" onchange="renderPlayers()" aria-label="تصفية حسب القسم" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-zinc-200 font-bold focus:border-amber-400 focus:outline-none">
+                <option value="all">كل الأقسام</option>
+                <option value="حديد">حديد عام</option>
+                <option value="كارديو">أجهزة وكارديو</option>
+                <option value="VIP">شامل VIP</option>
+                <option value="تدريب خاص">تدريب خاص</option>
+              </select>
+
+              <select id="sortSelect" onchange="renderPlayers()" aria-label="ترتيب المشتركين" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-zinc-200 font-bold focus:border-amber-400 focus:outline-none">
+                <option value="newest">الأحدث تسجيلاً</option>
+                <option value="expiry_asc">الأقرب انتهاءً</option>
+                <option value="attendance_desc">الأكثر التزاماً وحضوراً 🔥</option>
+                <option value="name_asc">الاسم (أ - ي)</option>
+                <option value="debt_desc">الأعلى ديناً</option>
+              </select>
+
+              <span id="playersCountLabel" class="text-[11px] font-bold text-zinc-400 px-1"></span>
+            </div>
+
+            <div class="flex items-center gap-2 mr-auto sm:mr-0">
+              <button onclick="exportToExcelCSV()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-file-csv"></i>
+                <span class="hidden sm:inline">تصدير Excel</span>
+              </button>
+
+              <div class="bg-zinc-950 p-1 rounded-xl border border-zinc-800 flex items-center gap-0.5">
+                <button onclick="setViewMode('cards')" id="viewCardsBtn" class="px-2.5 py-1 rounded-lg bg-amber-400 text-zinc-950 font-black transition" title="عرض البطاقات الكاملة">
+                  <i class="fa-solid fa-grip"></i>
+                </button>
+                <button onclick="setViewMode('compact')" id="viewCompactBtn" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white font-bold transition" title="عرض مدمج سريع للهاتف">
+                  <i class="fa-solid fa-bars-staggered"></i>
+                </button>
+                <button onclick="setViewMode('table')" id="viewTableBtn" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white font-bold transition" title="عرض الجدول التفصيلي">
+                  <i class="fa-solid fa-table-list"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- شبكة بطاقات اللاعبين -->
+        <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4"></div>
+
+        <!-- العرض المدمج السريع -->
+        <div id="playersCompactList" class="hidden grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+
+        <!-- جدول اللاعبين -->
+        <div id="playersTableContainer" class="hidden card-bg rounded-2xl overflow-hidden border border-zinc-800">
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs min-w-[680px]">
+              <thead class="bg-zinc-900/95 text-zinc-300 border-b border-zinc-800 font-black">
+                <tr>
+                  <th class="p-3.5">اللاعب</th>
+                  <th class="p-3.5">الكود / القسم</th>
+                  <th class="p-3.5">الموبايل</th>
+                  <th class="p-3.5">البدء والانتهاء</th>
+                  <th class="p-3.5">المالية</th>
+                  <th class="p-3.5">الحالة</th>
+                  <th class="p-3.5 text-center">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="playersTableBody" class="divide-y divide-zinc-800/80"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </div>
-  </main>
+
+    </main>
+
+    <footer class="px-4 pt-8 pb-6 text-center">
+      <div class="mx-auto max-w-7xl border-t border-amber-500/15 pt-5">
+        <p class="text-sm text-zinc-400">تقديم <span class="font-black tracking-widest text-amber-300">شركة FRD</span></p>
+        <p class="text-[10px] text-zinc-500 mt-1">Power Gym Studio v6.0 · Executive Command Interface</p>
+      </div>
+    </footer>
   </div>
 
   <!-- وضع المدرب المساعد -->
   <main id="coachModePanel" class="hidden min-h-screen px-4 py-8">
     <div class="mx-auto max-w-xl space-y-4">
       <header class="flex items-center gap-3">
-        <img src="logo.svg" alt="" class="h-12 w-12 rounded-xl border border-cyan-400/20 bg-slate-900 p-1">
+        <img src="logo.svg" alt="" class="h-12 w-12 rounded-xl border border-amber-400/30 bg-zinc-900 p-1">
         <div>
           <h1 class="text-lg font-black text-white">تسجيل المدرب المساعد</h1>
-          <p class="text-xs text-slate-400">Power Gym · تسجيلات محلية دون اتصال</p>
+          <p class="text-xs text-zinc-400">Power Gym · تسجيلات محلية دون اتصال</p>
         </div>
       </header>
       <div id="coachModeError" class="hidden rounded-2xl border border-rose-400/20 bg-rose-400/5 p-4 text-sm text-rose-200" role="alert"></div>
       <section class="card-bg rounded-2xl p-4">
-        <label for="coachTrainerName" class="mb-1.5 block text-xs font-bold text-slate-300">اسم المدرب</label>
-        <input id="coachTrainerName" type="text" maxlength="60" autocomplete="name" placeholder="اسمك" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+        <label for="coachTrainerName" class="mb-1.5 block text-xs font-bold text-zinc-300">اسم المدرب</label>
+        <input id="coachTrainerName" type="text" maxlength="60" autocomplete="name" placeholder="اسمك" class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-white">
         <button type="button" onclick="openAddModal()" class="gold-gradient mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-black">
           <i class="fa-solid fa-user-plus" aria-hidden="true"></i> تسجيل لاعب جديد
         </button>
@@ -532,13 +693,13 @@
         <div class="flex items-center justify-between gap-3">
           <div>
             <h2 class="text-sm font-black text-white">تسجيلات محفوظة على هذا الهاتف</h2>
-            <p class="mt-1 text-[11px] text-slate-400">صدّر ملفاً منفصلاً وسلّمه للمدرب الرئيسي لاستيراده.</p>
+            <p class="mt-1 text-[11px] text-zinc-400">صدّر ملفاً منفصلاً وسلّمه للمدرب الرئيسي لاستيراده.</p>
           </div>
-          <span id="coachPendingCount" class="shrink-0 rounded-full bg-cyan-400/10 px-2.5 py-1 text-xs font-black text-cyan-200">0</span>
+          <span id="coachPendingCount" class="shrink-0 rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-black text-amber-300">0</span>
         </div>
         <div id="coachPendingList" class="space-y-2"></div>
         <div>
-          <button type="button" onclick="exportCoachRegistrations()" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500/10 px-3 text-xs font-black text-emerald-200">
+          <button type="button" onclick="exportCoachRegistrations()" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500/15 px-3 text-xs font-black text-emerald-300">
             <i class="fa-solid fa-file-export" aria-hidden="true"></i> تصدير ملف التسجيلات
           </button>
         </div>
@@ -548,37 +709,37 @@
 
   <!-- نافذة QR المدرب المساعد -->
   <div id="coachInviteModal" class="fixed inset-0 modal-backdrop z-[90] hidden flex items-center justify-center overflow-y-auto p-4">
-    <div class="card-bg my-auto w-full max-w-md space-y-4 rounded-3xl border border-cyan-400/20 p-5 text-center">
+    <div class="card-bg my-auto w-full max-w-md space-y-4 rounded-3xl border border-amber-500/25 p-5 text-center">
       <div class="flex items-center justify-between gap-3 text-right">
         <div>
           <h2 class="text-base font-black text-white">QR تسجيل المدرب المساعد</h2>
-          <p class="mt-1 text-[11px] text-slate-400">يفتح نموذج تسجيل محدود على هاتف المدرب</p>
+          <p class="mt-1 text-[11px] text-zinc-400">يفتح نموذج تسجيل محدود على هاتف المدرب</p>
         </div>
-        <button type="button" onclick="document.getElementById('coachInviteModal').classList.add('hidden')" class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-slate-300" aria-label="إغلاق">
+        <button type="button" onclick="document.getElementById('coachInviteModal').classList.add('hidden')" class="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-800 text-zinc-300" aria-label="إغلاق">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
       <div class="mx-auto flex h-64 w-64 items-center justify-center rounded-2xl bg-white p-3">
         <img id="coachInviteQr" src="" alt="رمز QR لتسجيل المدرب المساعد" class="hidden h-full w-full object-contain">
-        <p id="coachInviteQrError" class="hidden px-2 text-xs font-bold text-slate-700"></p>
+        <p id="coachInviteQrError" class="hidden px-2 text-xs font-bold text-zinc-700"></p>
       </div>
-      <label for="coachRegistrationUrl" class="block text-right text-[11px] font-bold text-slate-300">رابط التسجيل</label>
+      <label for="coachRegistrationUrl" class="block text-right text-[11px] font-bold text-zinc-300">رابط التسجيل</label>
       <div class="flex gap-2">
-        <input id="coachRegistrationUrl" readonly dir="ltr" class="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-left text-xs text-slate-200">
-        <button type="button" onclick="copyCoachRegistrationLink()" class="rounded-xl bg-cyan-400/15 px-3 text-xs font-black text-cyan-200">نسخ</button>
+        <input id="coachRegistrationUrl" readonly dir="ltr" class="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-left text-xs text-zinc-200">
+        <button type="button" onclick="copyCoachRegistrationLink()" class="rounded-xl bg-amber-500/20 px-3 text-xs font-black text-amber-300">نسخ</button>
       </div>
     </div>
   </div>
 
-  <!-- نافذة إضافة / تعديل لاعب -->
+  <!-- نافذة إضافة / تعديل لاعب (هوية ذهبية موحدة) -->
   <div id="playerModal" class="fixed inset-0 modal-backdrop z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
-    <div class="card-bg w-full max-w-xl rounded-3xl p-6 border border-slate-700 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-center pb-4 border-b border-slate-800 mb-5">
+    <div class="card-bg w-full max-w-xl rounded-3xl p-5 sm:p-6 border border-amber-500/25 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-4 border-b border-zinc-800 mb-5">
         <h3 id="modalTitle" class="text-lg font-black text-white flex items-center gap-2">
-          <i class="fa-solid fa-user-plus text-cyan-400"></i>
+          <i class="fa-solid fa-user-plus text-amber-400"></i>
           <span>إضافة لاعب جديد</span>
         </h3>
-        <button onclick="closePlayerModal()" class="text-slate-400 hover:text-white w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+        <button onclick="closePlayerModal()" class="text-zinc-400 hover:text-white w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -587,43 +748,43 @@
         <input type="hidden" id="editingPlayerId" value="">
         <div class="flex flex-col items-center" data-coach-mode-hidden>
           <label for="playerPhotoInput" class="cursor-pointer group relative" title="التقاط صورة بالكاميرا">
-            <img id="photoPreview" src="https://cdn-icons-png.flaticon.com/512/847/847969.png" alt="صورة اللاعب" class="w-24 h-24 rounded-full object-cover border-2 border-cyan-400 p-0.5 bg-slate-800">
-            <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+            <img id="photoPreview" src="https://cdn-icons-png.flaticon.com/512/847/847969.png" alt="صورة اللاعب" class="w-24 h-24 rounded-2xl object-cover border-2 border-amber-400 p-0.5 bg-zinc-900">
+            <div class="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
               <i class="fa-solid fa-camera text-white text-xl"></i>
             </div>
           </label>
           <input type="file" id="playerPhotoInput" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden" onchange="handleImageUpload(event)">
           <input type="file" id="playerPhotoGalleryInput" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleImageUpload(event)">
           <div class="mt-3 grid w-full max-w-sm grid-cols-2 gap-2">
-            <button type="button" onclick="document.getElementById('playerPhotoInput').click()" class="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-300">
+            <button type="button" onclick="document.getElementById('playerPhotoInput').click()" class="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-300">
               <i class="fa-solid fa-camera" aria-hidden="true"></i>التقاط صورة
             </button>
-            <button type="button" onclick="document.getElementById('playerPhotoGalleryInput').click()" class="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-300">
+            <button type="button" onclick="document.getElementById('playerPhotoGalleryInput').click()" class="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-bold text-zinc-200">
               <i class="fa-solid fa-images" aria-hidden="true"></i>اختيار من الجهاز
             </button>
           </div>
-          <span class="mt-2 text-center text-xs text-slate-400">تُضغط الصورة تلقائياً بصيغة WebP/JPEG</span>
+          <span class="mt-2 text-center text-[11px] text-zinc-400">تُضغط الصورة تلقائياً بصيغة WebP/JPEG فائقة السرعة</span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="md:col-span-2">
-            <label class="block text-xs font-bold text-slate-300 mb-1">اسم اللاعب الكامل *</label>
-            <input type="text" id="playerName" required maxlength="80" placeholder="مثال: علي حسين الكربلائي" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-cyan-400 focus:outline-none text-white">
+            <label class="block text-xs font-bold text-zinc-300 mb-1">اسم اللاعب الكامل *</label>
+            <input type="text" id="playerName" required maxlength="80" placeholder="مثال: علي حسين الكربلائي" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-amber-400 focus:outline-none text-white">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1">العمر *</label>
-            <input type="number" id="playerAge" required min="10" max="80" placeholder="22" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-cyan-400 focus:outline-none text-white">
+            <label class="block text-xs font-bold text-zinc-300 mb-1">العمر *</label>
+            <input type="number" id="playerAge" required min="10" max="80" placeholder="22" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-amber-400 focus:outline-none text-white">
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1">رقم الموبايل العراقي (واتساب) *</label>
-            <input type="tel" id="playerPhone" required maxlength="15" oninput="handlePhoneInputLookup(this.value)" placeholder="07801234567" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-cyan-400 focus:outline-none text-left text-white" dir="ltr">
+            <label class="block text-xs font-bold text-zinc-300 mb-1">رقم الموبايل العراقي (واتساب) *</label>
+            <input type="tel" id="playerPhone" required maxlength="15" oninput="handlePhoneInputLookup(this.value)" placeholder="07801234567" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-amber-400 focus:outline-none text-left text-white" dir="ltr">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1">نوع الاشتراك / القسم</label>
-            <select id="planType" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-cyan-400 focus:outline-none text-white">
+            <label class="block text-xs font-bold text-zinc-300 mb-1">نوع الاشتراك / القسم</label>
+            <select id="planType" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-amber-400 focus:outline-none text-white">
               <option value="حديد عام (كمال أجسام)">حديد عام (كمال أجسام)</option>
               <option value="أجهزة وكارديو (لياقة وتخسيس)">أجهزة وكارديو (لياقة وتخسيس)</option>
               <option value="شامل VIP (حديد + كارديو)">شامل VIP (حديد + كارديو)</option>
@@ -640,12 +801,12 @@
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1">تاريخ البدء *</label>
-            <input type="date" id="startDate" required onchange="calculateEndDate()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-cyan-400 focus:outline-none text-white">
+            <label class="block text-xs font-bold text-zinc-300 mb-1">تاريخ البدء *</label>
+            <input type="date" id="startDate" required onchange="calculateEndDate()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-amber-400 focus:outline-none text-white">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1">مدة الاشتراك *</label>
-            <select id="durationMonths" onchange="calculateEndDate(); applyDefaultPriceForDuration();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-cyan-400 focus:outline-none text-white">
+            <label class="block text-xs font-bold text-zinc-300 mb-1">مدة الاشتراك *</label>
+            <select id="durationMonths" onchange="calculateEndDate(); applyDefaultPriceForDuration();" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-amber-400 focus:outline-none text-white">
               <option value="0.5">نصف شهر (15 يوم)</option>
               <option value="1">شهر واحد (1)</option>
               <option value="2">شهران (2)</option>
@@ -657,38 +818,38 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-cyan-400 mb-1">تاريخ انتهاء الاشتراك (يحسب تلقائياً أو عدّله يدوياً)</label>
-          <input type="date" id="endDate" required class="w-full bg-slate-950 border border-cyan-500/40 text-cyan-300 font-bold rounded-xl px-3.5 py-2.5 text-sm focus:border-cyan-400 focus:outline-none">
+          <label class="block text-xs font-bold text-amber-400 mb-1">تاريخ انتهاء الاشتراك (يحسب تلقائياً أو عدّله يدوياً)</label>
+          <input type="date" id="endDate" required class="w-full bg-zinc-950 border border-amber-500/40 text-amber-300 font-bold rounded-xl px-3.5 py-2.5 text-sm focus:border-amber-400 focus:outline-none">
         </div>
 
         <div class="grid grid-cols-2 gap-4 pt-1">
           <div>
             <label class="block text-xs font-bold text-emerald-400 mb-1">المبلغ المدفوع (د.ع)</label>
-            <input type="number" id="paidAmount" min="0" step="500" value="25000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none text-white">
+            <input type="number" id="paidAmount" min="0" step="500" value="25000" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none text-white">
           </div>
           <div>
             <label class="block text-xs font-bold text-rose-400 mb-1">المبلغ المتبقي / الدين (د.ع)</label>
-            <input type="number" id="debtAmount" min="0" step="500" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:border-rose-500 focus:outline-none text-white">
+            <input type="number" id="debtAmount" min="0" step="500" value="0" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2 text-sm focus:border-rose-500 focus:outline-none text-white">
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">ملاحظات الكابتن</label>
-          <input type="text" id="playerNotes" maxlength="160" placeholder="اختياري..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:border-cyan-400 focus:outline-none text-white">
+          <label class="block text-xs font-bold text-zinc-300 mb-1">ملاحظات الكابتن</label>
+          <input type="text" id="playerNotes" maxlength="160" placeholder="اختياري..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2 text-sm focus:border-amber-400 focus:outline-none text-white">
         </div>
 
-        <div class="bg-cyan-950/20 border border-cyan-500/25 rounded-2xl p-4 space-y-3" data-coach-mode-hidden>
+        <div class="bg-amber-950/15 border border-amber-500/25 rounded-2xl p-4 space-y-3" data-coach-mode-hidden>
           <div>
-            <label class="block text-sm font-black text-cyan-300 mb-1">ملف الكورس الخاص باللاعب</label>
-            <p class="text-[11px] text-slate-400">احفظ تفاصيل الكورس وصوره للرجوع لها في أي وقت.</p>
+            <label class="block text-sm font-black text-amber-300 mb-1">ملف الكورس التدريبي الخاص باللاعب</label>
+            <p class="text-[11px] text-zinc-400">احفظ تفاصيل الكورس والنظام الغذائي وصوره للرجوع لها أو إرسالها بأي وقت.</p>
           </div>
           <div>
-            <label for="courseNotes" class="block text-xs font-bold text-slate-300 mb-1">تفاصيل وملاحظات الكورس</label>
-            <textarea id="courseNotes" maxlength="2000" rows="3" placeholder="اكتب تفاصيل البرنامج أو المكملات..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-cyan-400 focus:outline-none text-white resize-y"></textarea>
+            <label for="courseNotes" class="block text-xs font-bold text-zinc-300 mb-1">تفاصيل وملاحظات الكورس</label>
+            <textarea id="courseNotes" maxlength="2000" rows="3" placeholder="اكتب تفاصيل البرنامج أو المكملات..." class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:border-amber-400 focus:outline-none text-white resize-y"></textarea>
           </div>
           <div>
-            <label for="courseImagesInput" class="block text-xs font-bold text-slate-300 mb-1">صور الكورس (حد أقصى 5)</label>
-            <input type="file" id="courseImagesInput" accept="image/jpeg,image/png,image/webp" multiple onchange="handleCourseImagesUpload(event)" class="block w-full text-xs text-slate-300 file:ml-3 file:rounded-lg file:border-0 file:bg-cyan-600 file:px-3 file:py-2 file:font-bold file:text-white">
+            <label for="courseImagesInput" class="block text-xs font-bold text-zinc-300 mb-1">صور الكورس (حد أقصى 5)</label>
+            <input type="file" id="courseImagesInput" accept="image/jpeg,image/png,image/webp" multiple onchange="handleCourseImagesUpload(event)" class="block w-full text-xs text-zinc-300 file:ml-3 file:rounded-lg file:border-0 file:bg-amber-500 file:px-3 file:py-2 file:font-black file:text-zinc-950">
             <div id="courseImagesPreview" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3"></div>
           </div>
         </div>
@@ -697,7 +858,7 @@
           <button type="submit" id="saveBtn" class="flex-1 gold-gradient font-black py-3 rounded-xl shadow-lg">
             حفظ وإشعار واتساب
           </button>
-          <button type="button" onclick="closePlayerModal()" class="px-5 bg-slate-800 text-slate-300 font-bold rounded-xl hover:bg-slate-700">إلغاء</button>
+          <button type="button" onclick="closePlayerModal()" class="px-5 bg-zinc-800 text-zinc-300 font-bold rounded-xl hover:bg-zinc-700">إلغاء</button>
         </div>
       </form>
     </div>
@@ -705,94 +866,94 @@
 
   <!-- نافذة ملف الكورس -->
   <div id="courseRecordModal" class="fixed inset-0 modal-backdrop z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-    <div class="card-bg w-full max-w-3xl rounded-3xl p-6 border border-cyan-500/35 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-center pb-3 border-b border-slate-800 mb-4">
+    <div class="card-bg w-full max-w-3xl rounded-3xl p-6 border border-amber-500/35 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-3 border-b border-zinc-800 mb-4">
         <div>
           <h3 id="courseRecordTitle" class="text-lg font-black text-white">ملف كورس اللاعب</h3>
-          <p class="text-xs text-slate-400 mt-1">الملاحظات والصور المحفوظة لهذا اللاعب</p>
+          <p class="text-xs text-zinc-400 mt-1">الملاحظات والصور المحفوظة لهذا اللاعب</p>
         </div>
-        <button onclick="closePlayerCourseModal()" class="text-slate-400 hover:text-white w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center" aria-label="إغلاق ملف الكورس">
+        <button onclick="closePlayerCourseModal()" class="text-zinc-400 hover:text-white w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center" aria-label="إغلاق ملف الكورس">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div id="courseRecordPrintArea" class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
-        <h4 id="courseRecordPlayerName" class="text-base font-black text-cyan-300 mb-3"></h4>
-        <div id="courseRecordNotes" class="whitespace-pre-wrap break-words text-sm text-slate-200 leading-7"></div>
+      <div id="courseRecordPrintArea" class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+        <h4 id="courseRecordPlayerName" class="text-base font-black text-amber-300 mb-3"></h4>
+        <div id="courseRecordNotes" class="whitespace-pre-wrap break-words text-sm text-zinc-200 leading-7"></div>
         <div id="courseRecordImages" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4"></div>
       </div>
       <div class="flex flex-wrap gap-2 mt-4">
         <button onclick="sendPlayerCourseWhatsApp()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-sm">
           <i class="fa-brands fa-whatsapp ml-1"></i> إرسال الكورس واتساب
         </button>
-        <button onclick="printPlayerCourse()" class="flex-1 bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2.5 px-3 rounded-xl text-sm">
+        <button onclick="printPlayerCourse()" class="flex-1 gold-gradient font-black py-2.5 px-3 rounded-xl text-sm">
           <i class="fa-solid fa-print ml-1"></i> طباعة ملف الكورس
         </button>
-        <button onclick="closePlayerCourseModal()" class="px-5 bg-slate-800 text-slate-300 font-bold rounded-xl">إغلاق</button>
+        <button onclick="closePlayerCourseModal()" class="px-5 bg-zinc-800 text-zinc-300 font-bold rounded-xl">إغلاق</button>
       </div>
     </div>
   </div>
 
   <!-- نافذة الإدارة المالية -->
   <div id="financeModal" class="fixed inset-0 modal-backdrop z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
-    <div class="card-bg w-full max-w-4xl rounded-3xl p-6 border border-cyan-500/35 shadow-2xl my-auto max-h-[92vh] flex flex-col">
-      <div class="flex justify-between items-center pb-4 border-b border-slate-800 mb-4">
+    <div class="card-bg w-full max-w-4xl rounded-3xl p-5 sm:p-6 border border-amber-500/35 shadow-2xl my-auto max-h-[92vh] flex flex-col">
+      <div class="flex justify-between items-center pb-4 border-b border-zinc-800 mb-4">
         <div>
           <h3 class="text-lg md:text-xl font-black text-white flex items-center gap-2">
-            <i class="fa-solid fa-sack-dollar text-cyan-400"></i>
+            <i class="fa-solid fa-sack-dollar text-amber-400"></i>
             <span>مركز الإدارة المالية والديون والتخصيص</span>
           </h3>
-          <p class="text-xs text-slate-400 mt-0.5">إدارة الأرباح، ديون اللاعبين، وتخصيص القاعة والأسعار</p>
+          <p class="text-xs text-zinc-400 mt-0.5">إدارة الأرباح، ديون اللاعبين، وتخصيص القاعة والأسعار</p>
         </div>
-        <button onclick="closeFinanceModal()" class="text-slate-400 hover:text-white w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center">
+        <button onclick="closeFinanceModal()" class="text-zinc-400 hover:text-white w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div class="flex items-center gap-2 mb-4 overflow-x-auto pb-1">
-        <button onclick="switchFinanceTab('profits')" id="finTabBtn-profits" class="px-4 py-2 rounded-xl text-xs font-black gold-gradient text-slate-950 transition whitespace-nowrap">
+      <div class="flex items-center gap-2 mb-4 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="switchFinanceTab('profits')" id="finTabBtn-profits" class="px-4 py-2 rounded-xl text-xs font-black gold-gradient text-zinc-950 transition whitespace-nowrap">
           <i class="fa-solid fa-chart-line ml-1"></i> الأرباح والمصاريف
         </button>
-        <button onclick="switchFinanceTab('debts')" id="finTabBtn-debts" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">
+        <button onclick="switchFinanceTab('debts')" id="finTabBtn-debts" class="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition whitespace-nowrap">
           <i class="fa-solid fa-hand-holding-dollar ml-1"></i> ديون ومدفوعات اللاعبين
         </button>
-        <button onclick="switchFinanceTab('customize')" id="finTabBtn-customize" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">
+        <button onclick="switchFinanceTab('customize')" id="finTabBtn-customize" class="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition whitespace-nowrap">
           <i class="fa-solid fa-sliders ml-1"></i> تخصيص الأسعار والجم
         </button>
       </div>
 
       <div class="flex-1 overflow-y-auto space-y-4 pr-1">
         <div id="finTabContent-profits" class="space-y-4">
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div class="bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl">
-              <span class="text-[11px] text-slate-400 font-bold block">مقبوضات الاشتراكات</span>
-              <span id="finPlayersPaidTotal" class="text-lg font-black text-emerald-400 mt-1 block">0 د.ع</span>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="bg-zinc-900/90 border border-zinc-800 p-3.5 rounded-2xl">
+              <span class="text-[11px] text-zinc-400 font-bold block">مقبوضات الاشتراكات</span>
+              <span id="finPlayersPaidTotal" class="text-base sm:text-lg font-black text-emerald-400 mt-1 block">0 د.ع</span>
             </div>
-            <div class="bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl">
-              <span class="text-[11px] text-slate-400 font-bold block">إيرادات إضافية / تعديل</span>
-              <span id="finExtraIncomeTotal" class="text-lg font-black text-cyan-400 mt-1 block">0 د.ع</span>
+            <div class="bg-zinc-900/90 border border-zinc-800 p-3.5 rounded-2xl">
+              <span class="text-[11px] text-zinc-400 font-bold block">إيرادات إضافية / تعديل</span>
+              <span id="finExtraIncomeTotal" class="text-base sm:text-lg font-black text-sky-400 mt-1 block">0 د.ع</span>
             </div>
-            <div class="bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl">
-              <span class="text-[11px] text-slate-400 font-bold block">المصاريف والاستقطاعات</span>
-              <span id="finExpensesTotal" class="text-lg font-black text-rose-400 mt-1 block">0 د.ع</span>
+            <div class="bg-zinc-900/90 border border-zinc-800 p-3.5 rounded-2xl">
+              <span class="text-[11px] text-zinc-400 font-bold block">المصاريف والاستقطاعات</span>
+              <span id="finExpensesTotal" class="text-base sm:text-lg font-black text-rose-400 mt-1 block">0 د.ع</span>
             </div>
-            <div class="bg-purple-950/40 border border-purple-500/40 p-3.5 rounded-2xl">
-              <span class="text-[11px] text-purple-300 font-bold block">صافي الأرباح الكلي</span>
-              <span id="finNetProfitDisplay" class="text-xl font-black text-purple-300 mt-1 block">0 د.ع</span>
+            <div class="bg-amber-950/30 border border-amber-500/40 p-3.5 rounded-2xl">
+              <span class="text-[11px] text-amber-300 font-bold block">صافي الأرباح الكلي</span>
+              <span id="finNetProfitDisplay" class="text-lg sm:text-xl font-black text-amber-300 mt-1 block">0 د.ع</span>
             </div>
           </div>
 
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
-            <h4 class="text-xs font-black text-cyan-400 mb-3 flex items-center gap-1.5">
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4">
+            <h4 class="text-xs font-black text-amber-400 mb-3 flex items-center gap-1.5">
               <i class="fa-solid fa-pen-ruler"></i> تعديل مباشر على إجمالي الأرباح أو الديون
             </h4>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">تعديل / رصيد إضافي للأرباح (د.ع)</label>
-                <input type="number" id="finManualProfitInput" step="500" placeholder="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">تعديل / رصيد إضافي للأرباح (د.ع)</label>
+                <input type="number" id="finManualProfitInput" step="500" placeholder="0" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">تعديل يدوي إضافي للديون (د.ع)</label>
-                <input type="number" id="finManualDebtInput" step="500" placeholder="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">تعديل يدوي إضافي للديون (د.ع)</label>
+                <input type="number" id="finManualDebtInput" step="500" placeholder="0" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
               </div>
               <button onclick="saveManualFinanceAdjustments()" class="gold-gradient font-black py-2.5 px-4 rounded-xl text-xs">
                 <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ التعديل
@@ -800,27 +961,27 @@
             </div>
           </div>
 
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4">
             <h4 class="text-xs font-black text-emerald-400 mb-3 flex items-center gap-1.5">
               <i class="fa-solid fa-plus-circle"></i> تسجيل حركة مالية جديدة
             </h4>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-end">
               <div class="md:col-span-2">
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">وصف الحركة المالية</label>
-                <input type="text" id="finTxTitle" placeholder="مثال: بيع بروتين / فاتورة كهرباء" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">وصف الحركة المالية</label>
+                <input type="text" id="finTxTitle" placeholder="مثال: بيع بروتين / فاتورة كهرباء" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">النوع</label>
-                <select id="finTxType" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">النوع</label>
+                <select id="finTxType" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
                   <option value="income">➕ ربح / إيراد إضافي</option>
                   <option value="expense">➖ مصروف / استقطاع</option>
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">المبلغ (د.ع)</label>
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">المبلغ (د.ع)</label>
                 <div class="flex gap-1.5">
-                  <input type="number" id="finTxAmount" min="0" step="500" placeholder="15000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                  <button onclick="addFinanceTransaction()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs whitespace-nowrap">إضافة</button>
+                  <input type="number" id="finTxAmount" min="0" step="500" placeholder="15000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+                  <button onclick="addFinanceTransaction()" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black px-3.5 py-2 rounded-xl text-xs whitespace-nowrap">إضافة</button>
                 </div>
               </div>
             </div>
@@ -829,7 +990,7 @@
         </div>
 
         <div id="finTabContent-debts" class="hidden space-y-3">
-          <div class="bg-slate-900/80 border border-rose-500/30 rounded-2xl p-4 space-y-3">
+          <div class="bg-zinc-900/80 border border-rose-500/30 rounded-2xl p-4 space-y-3">
             <div>
               <h4 class="text-sm font-black text-rose-300 flex items-center gap-2">
                 <i class="fa-solid fa-cart-plus"></i> تسجيل مشتريات أو دين جديد على لاعب
@@ -837,24 +998,24 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-6 gap-2.5 items-end">
               <div class="md:col-span-2">
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">اللاعب</label>
-                <select id="finDebtPlayerId" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">اللاعب</label>
+                <select id="finDebtPlayerId" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white"></select>
               </div>
               <div class="md:col-span-2">
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">السبب / المشتريات</label>
-                <input type="text" id="finDebtDescription" maxlength="100" placeholder="مثال: بروتين واي، قفازات..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">السبب / المشتريات</label>
+                <input type="text" id="finDebtDescription" maxlength="100" placeholder="مثال: بروتين واي، قفازات..." class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">المبلغ (د.ع)</label>
-                <input type="number" id="finDebtAmount" min="1" step="500" placeholder="25000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">المبلغ (د.ع)</label>
+                <input type="number" id="finDebtAmount" min="1" step="500" placeholder="25000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">التاريخ</label>
-                <input type="date" id="finDebtDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">التاريخ</label>
+                <input type="date" id="finDebtDate" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2 py-2 text-xs text-white">
               </div>
               <div class="md:col-span-5">
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">ملاحظات (اختياري)</label>
-                <input type="text" id="finDebtNotes" maxlength="160" placeholder="تفاصيل إضافية" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">ملاحظات (اختياري)</label>
+                <input type="text" id="finDebtNotes" maxlength="160" placeholder="تفاصيل إضافية" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
               </div>
               <button onclick="addPlayerDebtEntry()" class="bg-rose-500 hover:bg-rose-400 text-white font-black px-4 py-2.5 rounded-xl text-xs transition">
                 <i class="fa-solid fa-plus ml-1"></i> إضافة الدين
@@ -862,13 +1023,13 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800 p-3.5 rounded-2xl">
             <div>
-              <span class="text-xs text-slate-400 font-bold">إجمالي الديون المتبقية:</span>
+              <span class="text-xs text-zinc-400 font-bold">إجمالي الديون المتبقية:</span>
               <span id="finTotalDebtBanner" class="text-lg font-black text-rose-400 mr-2">0 د.ع</span>
             </div>
-            <div class="flex items-center gap-2">
-              <input type="text" id="finDebtSearchInput" oninput="renderFinancePlayersList()" placeholder="ابحث عن لاعب..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white w-52">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="finDebtSearchInput" oninput="renderFinancePlayersList()" placeholder="ابحث عن لاعب..." class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs text-white w-48">
               <label class="flex items-center gap-1.5 text-xs font-bold text-rose-300 cursor-pointer">
                 <input type="checkbox" id="finOnlyDebtorsCheckbox" onchange="renderFinancePlayersList()" class="accent-rose-500">
                 <span>أصحاب الديون فقط</span>
@@ -880,58 +1041,58 @@
         </div>
 
         <div id="finTabContent-customize" class="hidden space-y-4">
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
-            <h4 class="text-xs font-black text-cyan-400 flex items-center gap-1.5">
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3">
+            <h4 class="text-xs font-black text-amber-400 flex items-center gap-1.5">
               <i class="fa-solid fa-dumbbell"></i> تخصيص اسم القاعة والفرع
             </h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم الجيم</label>
-                <input type="text" id="customGymNameInput" value="Power Gym | بور جم" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">اسم الجيم</label>
+                <input type="text" id="customGymNameInput" value="Power Gym | بور جم" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">العنوان / الفرع</label>
-                <input type="text" id="customGymBranchInput" value="كربلاء - الحر - قرب فلكة الثورة" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">العنوان / الفرع</label>
+                <input type="text" id="customGymBranchInput" value="كربلاء - الحر - قرب فلكة الثورة" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم الكابتن / المشرف</label>
-                <input type="text" id="customSupervisorNameInput" maxlength="60" placeholder="مثال: الكابتن أحمد" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">اسم الكابتن / المشرف</label>
+                <input type="text" id="customSupervisorNameInput" maxlength="60" placeholder="مثال: الكابتن أحمد" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">نص ختم الوصل</label>
-                <input type="text" id="customReceiptStampInput" maxlength="100" placeholder="مثال: شكراً لثقتكم" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <label class="block text-[11px] font-bold text-zinc-300 mb-1">نص ختم الوصل</label>
+                <input type="text" id="customReceiptStampInput" maxlength="100" placeholder="مثال: شكراً لثقتكم" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
               </div>
             </div>
           </div>
 
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3">
             <h4 class="text-xs font-black text-emerald-400 flex items-center gap-1.5">
               <i class="fa-solid fa-tags"></i> أسعار الاشتراكات الافتراضية (د.ع)
             </h4>
             <div class="grid grid-cols-2 md:grid-cols-6 gap-2.5">
               <div>
-                <label class="block text-[10px] font-bold text-slate-400 mb-1">نصف شهر (15 يوم)</label>
-                <input type="number" id="priceMonthHalf" step="1000" value="15000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
+                <label class="block text-[10px] font-bold text-zinc-400 mb-1">نصف شهر (15 يوم)</label>
+                <input type="number" id="priceMonthHalf" step="1000" value="15000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
               </div>
               <div>
-                <label class="block text-[10px] font-bold text-slate-400 mb-1">شهر واحد (1)</label>
-                <input type="number" id="priceMonth1" step="1000" value="25000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
+                <label class="block text-[10px] font-bold text-zinc-400 mb-1">شهر واحد (1)</label>
+                <input type="number" id="priceMonth1" step="1000" value="25000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
               </div>
               <div>
-                <label class="block text-[10px] font-bold text-slate-400 mb-1">شهران (2)</label>
-                <input type="number" id="priceMonth2" step="1000" value="45000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
+                <label class="block text-[10px] font-bold text-zinc-400 mb-1">شهران (2)</label>
+                <input type="number" id="priceMonth2" step="1000" value="45000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
               </div>
               <div>
-                <label class="block text-[10px] font-bold text-slate-400 mb-1">3 أشهر</label>
-                <input type="number" id="priceMonth3" step="1000" value="65000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
+                <label class="block text-[10px] font-bold text-zinc-400 mb-1">3 أشهر</label>
+                <input type="number" id="priceMonth3" step="1000" value="65000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
               </div>
               <div>
-                <label class="block text-[10px] font-bold text-slate-400 mb-1">6 أشهر</label>
-                <input type="number" id="priceMonth6" step="1000" value="120000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
+                <label class="block text-[10px] font-bold text-zinc-400 mb-1">6 أشهر</label>
+                <input type="number" id="priceMonth6" step="1000" value="120000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
               </div>
               <div>
-                <label class="block text-[10px] font-bold text-slate-400 mb-1">سنة (12 شهر)</label>
-                <input type="number" id="priceMonth12" step="1000" value="220000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
+                <label class="block text-[10px] font-bold text-zinc-400 mb-1">سنة (12 شهر)</label>
+                <input type="number" id="priceMonth12" step="1000" value="220000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
               </div>
             </div>
             <button onclick="saveGymCustomization()" class="gold-gradient font-black py-2.5 px-5 rounded-xl text-xs">
@@ -945,54 +1106,54 @@
 
   <!-- نافذة التقويم الذكي -->
   <div id="smartCalendarModal" class="fixed inset-0 modal-backdrop z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
-    <div class="card-bg w-full max-w-5xl rounded-3xl p-6 border border-emerald-500/35 shadow-2xl my-auto max-h-[93vh] flex flex-col">
-      <div class="flex justify-between items-center pb-4 border-b border-slate-800 mb-4">
+    <div class="card-bg w-full max-w-5xl rounded-3xl p-5 sm:p-6 border border-amber-500/35 shadow-2xl my-auto max-h-[93vh] flex flex-col">
+      <div class="flex justify-between items-center pb-4 border-b border-zinc-800 mb-4">
         <div>
           <h3 class="text-lg md:text-xl font-black text-white flex items-center gap-2">
-            <i class="fa-solid fa-calendar-days text-cyan-400"></i>
+            <i class="fa-solid fa-calendar-days text-amber-400"></i>
             <span>التقويم الذكي وحاسبة التواريخ</span>
           </h3>
-          <p class="text-xs text-slate-400 mt-0.5">تواريخ البدء والانتهاء ومواعيد التذكير</p>
+          <p class="text-xs text-zinc-400 mt-0.5">تواريخ البدء والانتهاء ومواعيد التذكير</p>
         </div>
-        <button onclick="closeSmartCalendarModal()" class="text-slate-400 hover:text-white w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center">
+        <button onclick="closeSmartCalendarModal()" class="text-zinc-400 hover:text-white w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-3 gap-5 pr-1">
-        <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col">
-          <div class="flex items-center justify-between mb-3">
+        <div class="lg:col-span-2 bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2">
-              <button onclick="changeCalendarMonth(-1)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">
+              <button onclick="changeCalendarMonth(-1)" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-xl text-xs font-bold">
                 <i class="fa-solid fa-chevron-right"></i> السابق
               </button>
-              <button onclick="resetCalendarToToday()" class="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 px-3 py-1.5 rounded-xl text-xs font-black">اليوم</button>
-              <button onclick="changeCalendarMonth(1)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">
+              <button onclick="resetCalendarToToday()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-xl text-xs font-black">اليوم</button>
+              <button onclick="changeCalendarMonth(1)" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-xl text-xs font-bold">
                 التالي <i class="fa-solid fa-chevron-left"></i>
               </button>
             </div>
-            <h4 id="calendarMonthTitle" class="text-base font-black text-cyan-400"></h4>
+            <h4 id="calendarMonthTitle" class="text-base font-black text-amber-400"></h4>
           </div>
-          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-black text-slate-400 mb-1.5">
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-black text-zinc-400 mb-1.5">
             <div class="py-1">الأحد</div><div class="py-1">الإثنين</div><div class="py-1">الثلاثاء</div>
-            <div class="py-1">الأربعاء</div><div class="py-1">الخميس</div><div class="py-1 text-cyan-400">الجمعة</div><div class="py-1">السبت</div>
+            <div class="py-1">الأربعاء</div><div class="py-1">الخميس</div><div class="py-1 text-amber-400">الجمعة</div><div class="py-1">السبت</div>
           </div>
           <div id="smartCalendarGrid" class="grid grid-cols-7 gap-1.5 flex-1"></div>
-          <div id="selectedCalendarDateDetails" class="mt-3 bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 text-xs"></div>
+          <div id="selectedCalendarDateDetails" class="mt-3 bg-zinc-950/90 border border-zinc-800 rounded-2xl p-3.5 text-xs"></div>
         </div>
 
-        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3.5 flex flex-col justify-between">
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3.5 flex flex-col justify-between">
           <div class="space-y-3">
-            <h4 class="text-sm font-black text-cyan-400 flex items-center gap-1.5 border-b border-slate-800 pb-2.5">
+            <h4 class="text-sm font-black text-amber-400 flex items-center gap-1.5 border-b border-zinc-800 pb-2.5">
               <i class="fa-solid fa-calculator"></i> حاسبة التواريخ الذكية
             </h4>
             <div>
-              <label class="block text-[11px] font-bold text-slate-300 mb-1">تاريخ بدء الاشتراك</label>
-              <input type="date" id="calcStartDate" onchange="runSmartDateCalculator()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <label class="block text-[11px] font-bold text-zinc-300 mb-1">تاريخ بدء الاشتراك</label>
+              <input type="date" id="calcStartDate" onchange="runSmartDateCalculator()" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-300 mb-1">مدة الاشتراك</label>
-              <select id="calcDurationMonths" onchange="runSmartDateCalculator()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <label class="block text-[11px] font-bold text-zinc-300 mb-1">مدة الاشتراك</label>
+              <select id="calcDurationMonths" onchange="runSmartDateCalculator()" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
                 <option value="0.5">نصف شهر (15 يوم)</option>
                 <option value="1">شهر واحد (1 شهر)</option>
                 <option value="2">شهران (2 شهر)</option>
@@ -1002,10 +1163,10 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-300 mb-1">أيام إضافية / تعويض تجميد</label>
-              <input type="number" id="calcExtraDays" value="0" min="0" max="120" oninput="runSmartDateCalculator()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <label class="block text-[11px] font-bold text-zinc-300 mb-1">أيام إضافية / تعويض تجميد</label>
+              <input type="number" id="calcExtraDays" value="0" min="0" max="120" oninput="runSmartDateCalculator()" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
             </div>
-            <div id="smartCalcResultsBox" class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-3.5 space-y-2 text-xs"></div>
+            <div id="smartCalcResultsBox" class="bg-zinc-950 border border-amber-500/30 rounded-2xl p-3.5 space-y-2 text-xs"></div>
           </div>
           <button onclick="applyCalculatedDatesToNewPlayer()" class="w-full gold-gradient font-black py-2.5 rounded-xl text-xs shadow-lg flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-user-plus"></i> تسجيل لاعب جديد بهذه التواريخ
@@ -1017,26 +1178,26 @@
 
   <!-- نافذة التجديد السريع -->
   <div id="renewModal" class="fixed inset-0 modal-backdrop z-40 hidden flex items-center justify-center p-4">
-    <div class="card-bg w-full max-w-md rounded-3xl p-6 border border-slate-700 shadow-2xl">
-      <div class="flex justify-between items-center pb-4 border-b border-slate-800 mb-4">
+    <div class="card-bg w-full max-w-md rounded-3xl p-6 border border-amber-500/30 shadow-2xl">
+      <div class="flex justify-between items-center pb-4 border-b border-zinc-800 mb-4">
         <h3 class="text-lg font-black text-white flex items-center gap-2">
           <i class="fa-solid fa-arrows-rotate text-emerald-400"></i>
           <span>تجديد اشتراك اللاعب</span>
         </h3>
-        <button onclick="closeRenewModal()" class="text-slate-400 hover:text-white w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+        <button onclick="closeRenewModal()" class="text-zinc-400 hover:text-white w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <input type="hidden" id="renewPlayerId">
-      <p id="renewPlayerName" class="text-cyan-400 font-bold text-sm mb-4"></p>
+      <p id="renewPlayerName" class="text-amber-300 font-bold text-sm mb-4"></p>
       <div class="space-y-3.5">
         <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">تاريخ بدء التجديد</label>
-          <input type="date" id="renewStartDate" onchange="calculateRenewEndDate()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+          <label class="block text-xs font-bold text-zinc-300 mb-1">تاريخ بدء التجديد</label>
+          <input type="date" id="renewStartDate" onchange="calculateRenewEndDate()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">مدة التجديد بالأشهر</label>
-          <select id="renewDurationMonths" onchange="calculateRenewEndDate()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+          <label class="block text-xs font-bold text-zinc-300 mb-1">مدة التجديد بالأشهر</label>
+          <select id="renewDurationMonths" onchange="calculateRenewEndDate()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
             <option value="0.5">نصف شهر (15 يوم)</option>
             <option value="1">شهر واحد (1)</option>
             <option value="2">شهران (2)</option>
@@ -1047,94 +1208,94 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-emerald-400 mb-1">تاريخ الانتهاء الجديد</label>
-          <input type="date" id="renewEndDate" class="w-full bg-slate-950 border border-emerald-500/40 text-emerald-400 font-bold rounded-xl px-3.5 py-2.5 text-sm">
+          <input type="date" id="renewEndDate" class="w-full bg-zinc-950 border border-emerald-500/40 text-emerald-400 font-bold rounded-xl px-3.5 py-2.5 text-sm">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-emerald-400 mb-1">المبلغ المدفوع (د.ع)</label>
-            <input type="number" id="renewPaidAmount" min="0" step="500" value="25000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+            <input type="number" id="renewPaidAmount" min="0" step="500" value="25000" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
           </div>
           <div>
             <label class="block text-xs font-bold text-rose-400 mb-1">الدين المتبقي (د.ع)</label>
-            <input type="number" id="renewDebtAmount" min="0" step="500" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+            <input type="number" id="renewDebtAmount" min="0" step="500" value="0" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
           </div>
         </div>
-        <div class="pt-3 flex gap-3">
-          <button onclick="confirmRenewSubscription()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl transition">تأكيد تجديد الاشتراك</button>
-          <button onclick="closeRenewModal()" class="px-5 bg-slate-800 text-slate-300 font-bold rounded-xl hover:bg-slate-700">إلغاء</button>
+        <div class="pt-3 flex flex-wrap gap-2">
+          <button onclick="confirmRenewSubscription()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black py-2.5 rounded-xl transition">تأكيد وإشعار</button>
+          <button onclick="closeRenewModal()" class="px-4 bg-zinc-800 text-zinc-300 font-bold rounded-xl hover:bg-zinc-700">إلغاء</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- نافذة بطاقة العضوية -->
+  <!-- نافذة بطاقة العضوية الرقمية VIP -->
   <div id="idCardModal" class="fixed inset-0 modal-backdrop z-40 hidden flex items-center justify-center p-4">
-    <div class="card-bg w-full max-w-md rounded-3xl p-6 border border-slate-700 shadow-2xl">
-      <div class="flex justify-between items-center pb-3 border-b border-slate-800 mb-4">
+    <div class="card-bg w-full max-w-md rounded-3xl p-6 border border-amber-500/35 shadow-2xl">
+      <div class="flex justify-between items-center pb-3 border-b border-zinc-800 mb-4">
         <h3 class="text-base font-black text-white flex items-center gap-2">
-          <i class="fa-solid fa-id-card text-cyan-400"></i>
+          <i class="fa-solid fa-id-card text-amber-400"></i>
           <span>بطاقة عضوية اللاعب الرقمية</span>
         </h3>
-        <button onclick="closeIdCardModal()" class="text-slate-400 hover:text-white w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+        <button onclick="closeIdCardModal()" class="text-zinc-400 hover:text-white w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div id="printableCardArea" class="pg-holo-ticket text-center relative">
         <div class="bg holographic"></div>
         <div class="header pt-1">
-          <div class="flex items-center justify-between border-b border-cyan-400/30 pb-2.5 px-2">
+          <div class="flex items-center justify-between border-b border-amber-400/30 pb-2.5 px-2">
             <div class="text-right">
-              <h4 id="cardGymName" class="font-black text-cyan-300 text-base tracking-wide">POWER GYM | بور جم</h4>
-              <p id="cardGymBranch" class="text-[10px] text-slate-300 font-bold">كربلاء - الحر - قرب فلكة الثورة</p>
+              <h4 id="cardGymName" class="font-black text-amber-300 text-base tracking-wide">POWER GYM | بور جم</h4>
+              <p id="cardGymBranch" class="text-[10px] text-zinc-300 font-bold">كربلاء - الحر - قرب فلكة الثورة</p>
             </div>
-            <div class="w-11 h-11 rounded-xl bg-slate-950/90 border border-cyan-400/50 flex items-center justify-center p-1">
+            <div class="w-11 h-11 rounded-xl bg-zinc-950/90 border border-amber-400/50 flex items-center justify-center p-1">
               <img src="logo.svg" alt="شعار Power Gym" class="w-full h-full object-contain">
             </div>
           </div>
         </div>
         <div class="body flex flex-col items-center justify-center pt-3">
           <div class="relative mb-2">
-            <img id="cardAvatar" src="" alt="صورة اللاعب" class="w-20 h-20 rounded-full object-cover border-2 border-cyan-400 mx-auto bg-slate-900 shadow-xl">
-            <span class="absolute -bottom-1 -right-1 bg-cyan-400 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow">VIP PASS</span>
+            <img id="cardAvatar" src="" alt="صورة اللاعب" class="w-20 h-20 rounded-2xl object-cover border-2 border-amber-400 mx-auto bg-zinc-900 shadow-xl">
+            <span class="absolute -bottom-1 -right-1 bg-amber-400 text-zinc-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow">VIP PASS</span>
           </div>
           <h3 id="cardName" class="text-lg font-black text-white"></h3>
-          <p id="cardPlan" class="text-xs text-cyan-300 font-bold mb-2.5"></p>
-          <div class="grid grid-cols-2 gap-2 w-full bg-slate-950/85 border border-cyan-500/30 rounded-xl p-2 text-xs mb-2.5">
-            <div><span class="text-[10px] text-slate-400 block">تاريخ البدء</span><span id="cardStart" class="font-bold text-white" dir="ltr"></span></div>
-            <div><span class="text-[10px] text-slate-400 block">تاريخ الانتهاء</span><span id="cardEnd" class="font-black text-emerald-400" dir="ltr"></span></div>
+          <p id="cardPlan" class="text-xs text-amber-300 font-bold mb-2.5"></p>
+          <div class="grid grid-cols-2 gap-2 w-full bg-zinc-950/85 border border-amber-500/30 rounded-xl p-2 text-xs mb-2.5">
+            <div><span class="text-[10px] text-zinc-400 block">تاريخ البدء</span><span id="cardStart" class="font-bold text-white" dir="ltr"></span></div>
+            <div><span class="text-[10px] text-zinc-400 block">تاريخ الانتهاء</span><span id="cardEnd" class="font-black text-emerald-400" dir="ltr"></span></div>
           </div>
-          <div class="flex items-center justify-between w-full bg-slate-950/80 rounded-xl p-2 border border-slate-700/80">
+          <div class="flex items-center justify-between w-full bg-zinc-950/80 rounded-xl p-2 border border-zinc-800">
             <div class="text-right">
-              <span class="text-[10px] text-slate-400 block">إشراف: <b id="cardSupervisorName" class="text-slate-200"></b></span>
-              <span id="cardPhone" class="text-[11px] text-cyan-300 font-bold block mt-0.5" dir="ltr"></span>
-              <p id="cardReceiptStamp" class="text-[10px] font-black text-cyan-300 mt-0.5"></p>
+              <span class="text-[10px] text-zinc-400 block">إشراف: <b id="cardSupervisorName" class="text-zinc-200"></b></span>
+              <span id="cardPhone" class="text-[11px] text-amber-300 font-bold block mt-0.5" dir="ltr"></span>
+              <p id="cardReceiptStamp" class="text-[10px] font-black text-emerald-300 mt-0.5"></p>
             </div>
             <img id="cardQr" src="" alt="QR" class="w-14 h-14 rounded-lg bg-white p-1 shadow">
           </div>
         </div>
         <div class="footer">
           <div class="number">MEMBERSHIP <span id="cardCode" class="bold" dir="ltr">PG-0001</span></div>
-          <div class="text-[10px] text-slate-500">POWER GYM</div>
+          <div class="text-[10px] text-zinc-500">POWER GYM</div>
         </div>
       </div>
       <div class="mt-4 flex gap-3">
         <button onclick="printMembershipCard()" class="flex-1 gold-gradient font-black py-2.5 rounded-xl flex items-center justify-center gap-2">
           <i class="fa-solid fa-print"></i> طباعة البطاقة
         </button>
-        <button onclick="closeIdCardModal()" class="px-5 bg-slate-800 text-slate-300 font-bold rounded-xl">إغلاق</button>
+        <button onclick="closeIdCardModal()" class="px-5 bg-zinc-800 text-zinc-300 font-bold rounded-xl">إغلاق</button>
       </div>
     </div>
   </div>
 
   <!-- نافذة سجل النشاطات -->
   <div id="auditLogModal" class="fixed inset-0 modal-backdrop z-40 hidden flex items-center justify-center p-4">
-    <div class="card-bg w-full max-w-lg rounded-3xl p-6 border border-slate-700 shadow-2xl max-h-[85vh] flex flex-col">
-      <div class="flex justify-between items-center pb-3 border-b border-slate-800 mb-3">
+    <div class="card-bg w-full max-w-lg rounded-3xl p-6 border border-amber-500/25 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center pb-3 border-b border-zinc-800 mb-3">
         <h3 class="text-base font-black text-white flex items-center gap-2">
-          <i class="fa-solid fa-shield-halved text-cyan-400"></i>
+          <i class="fa-solid fa-shield-halved text-amber-400"></i>
           <span>سجل الحركات والأمان</span>
         </h3>
-        <button onclick="closeAuditLogModal()" class="text-slate-400 hover:text-white w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+        <button onclick="closeAuditLogModal()" class="text-zinc-400 hover:text-white w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -1144,13 +1305,13 @@
 
   <!-- نافذة الإعدادات والحماية -->
   <div id="settingsModal" class="fixed inset-0 modal-backdrop z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
-    <div class="card-bg w-full max-w-md rounded-3xl p-6 border border-slate-700 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-center pb-3 border-b border-slate-800">
+    <div class="card-bg w-full max-w-md rounded-3xl p-6 border border-amber-500/25 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-3 border-b border-zinc-800">
         <h3 class="text-lg font-black text-white flex items-center gap-2">
-          <i class="fa-solid fa-gear text-cyan-400"></i>
+          <i class="fa-solid fa-gear text-amber-400"></i>
           <span>إعدادات الحماية والنسخ الاحتياطي</span>
         </h3>
-        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+        <button onclick="closeSettingsModal()" class="text-zinc-400 hover:text-white w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -1163,31 +1324,31 @@
       </div>
 
       <div>
-        <h4 class="text-sm font-bold text-cyan-400 mb-2 flex items-center gap-1.5">
+        <h4 class="text-sm font-bold text-amber-400 mb-2 flex items-center gap-1.5">
           <i class="fa-solid fa-user-shield"></i> حماية النظام برمز سري (PIN)
         </h4>
         <div class="mb-2 flex items-center justify-between gap-3">
-          <p class="text-[11px] leading-5 text-slate-400">اضبط رمزاً من 4 خانات على الأقل لقفل التطبيق عند الحاجة.</p>
+          <p class="text-[11px] leading-5 text-zinc-400">اضبط رمزاً من 4 خانات على الأقل لقفل التطبيق عند الحاجة.</p>
           <span id="securityPinStatus" class="shrink-0"></span>
         </div>
         <div class="flex gap-2">
-          <input type="password" id="newPinInput" maxlength="12" placeholder="أدخل رمز PIN جديد" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" dir="ltr">
-          <button onclick="updateSecurityPin()" class="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap">تحديث الرمز</button>
+          <input type="password" id="newPinInput" maxlength="12" placeholder="أدخل رمز PIN جديد" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2 text-xs text-white" dir="ltr">
+          <button onclick="updateSecurityPin()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap">تحديث الرمز</button>
         </div>
         <button type="button" id="removeSecurityPinButton" onclick="removeSecurityPin()" disabled class="mt-2 inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/5 px-3.5 py-2 text-xs font-bold text-rose-300 transition hover:border-rose-500/40 hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-40">
           <i class="fa-solid fa-lock-open" aria-hidden="true"></i> حذف رمز PIN وإلغاء القفل
         </button>
       </div>
 
-      <hr class="border-slate-800 my-3">
+      <hr class="border-zinc-800 my-3">
 
       <div>
-        <h4 class="text-sm font-bold text-slate-200 mb-2">النسخ الاحتياطي لقاعدة البيانات</h4>
+        <h4 class="text-sm font-bold text-zinc-200 mb-2">النسخ الاحتياطي لقاعدة البيانات</h4>
         <div class="grid grid-cols-2 gap-3">
-          <button onclick="exportDatabase()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
-            <i class="fa-solid fa-download text-cyan-400"></i> تحميل نسخة احتياطية
+          <button onclick="exportDatabase()" class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+            <i class="fa-solid fa-download text-amber-400"></i> تحميل نسخة احتياطية
           </button>
-          <label class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+          <label class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
             <i class="fa-solid fa-upload text-emerald-400"></i> استرجاع نسخة
             <input type="file" accept=".json" class="hidden" onchange="importDatabase(event)">
           </label>
@@ -1195,13 +1356,6 @@
       </div>
     </div>
   </div>
-
-  <footer class="lg:mr-72 px-4 pt-8 pb-6 text-center">
-    <div class="mx-auto max-w-7xl border-t border-amber-500/15 pt-5">
-      <p class="text-sm text-slate-400">تقديم <span class="font-black tracking-widest text-amber-300">شركة FRD</span></p>
-      <p class="text-[10px] text-slate-500 mt-1">Power Gym Studio v5.0 · Cloud &amp; Store Edition</p>
-    </div>
-  </footer>
 
   <!-- المنطق البرمجي المهيكل والموثّق عبر Supabase Auth -->
   <script src="js/vendor/supabase.min.js"></script>
@@ -1212,6 +1366,7 @@
   <script src="js/finance.js"></script>
   <script src="js/telegram.js"></script>
   <script src="js/players.js"></script>
+  <script src="js/main-studio.js"></script>
   <script src="ui-enhancements.js"></script>
   <script src="reports.js"></script>
   <script src="receipts.js"></script>
