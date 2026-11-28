@@ -23,6 +23,42 @@
   let activeWorkspace = 'all';
   let gateStream = null;
   let gateTimer = null;
+  let gateSoundOn = localStorage.getItem('pg_gate_sound_v1') !== '0';
+  let bulkSelectMode = false;
+  let bulkSelectedIds = new Set();
+
+  function playGateTone(kind) {
+    if (!gateSoundOn) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const now = ctx.currentTime;
+      const notes = kind === 'ok' ? [587.33, 880] : [310, 220];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = kind === 'ok' ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+        gain.gain.setValueAtTime(0.12, now + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.11);
+        osc.stop(now + i * 0.11 + 0.17);
+      });
+    } catch { /* ignore */ }
+  }
+
+  window.pgToggleGateSound = function () {
+    gateSoundOn = !gateSoundOn;
+    try { localStorage.setItem('pg_gate_sound_v1', gateSoundOn ? '1' : '0'); } catch { /* ignore */ }
+    const btn = $('pgGateSoundBtn');
+    if (btn) {
+      btn.innerHTML = `<i class="fa-solid ${gateSoundOn ? 'fa-volume-high text-amber-300' : 'fa-volume-xmark text-zinc-500'}"></i>`;
+    }
+    showToast?.(gateSoundOn ? 'تم تفعيل جرس بوابة الاستقبال 🔊' : 'تم كتم صوت البوابة 🔇', 'info');
+  };
 
   /* ---------------- 1. Theme & Collapsible Sidebar ---------------- */
   function applySavedLayoutPrefs() {
@@ -290,6 +326,7 @@
     const card = $('pgGatePassResult');
     if (!card) return;
     const res = performSmartCheckIn(player);
+    playGateTone(res.allowed ? 'ok' : 'denied');
     const safeId = typeof sanitizeId === 'function' ? sanitizeId(player.id) : player.id;
     const avatarSrc = typeof sanitizePhotoSource === 'function' ? sanitizePhotoSource(player.photo) : '';
     const hasDebt = Number(player.debtAmount) > 0;
@@ -597,7 +634,167 @@
     `;
   }
 
-  /* ---------------- 6. Refresh Hook Called by renderPlayers() ---------------- */
+  /* ---------------- 6. Today Ops Strip & Bulk Selection ---------------- */
+  function renderTodayOpsBar() {
+    const box = $('pgTodayOpsBar');
+    if (!box) return;
+    const today = typeof getTodayDateString === 'function' ? getTodayDateString() : '';
+    const list = typeof players !== 'undefined' && Array.isArray(players) ? players : [];
+
+    const newToday = list.filter(p => p.startDate === today).length;
+    const renewalsToday = Array.isArray(financeLedger?.renewals)
+      ? financeLedger.renewals.filter(r => r.date === today).length
+      : 0;
+
+    let salesToday = 0;
+    try {
+      const salesArr = JSON.parse(localStorage.getItem('pg_sales_v1') || '[]');
+      if (Array.isArray(salesArr)) {
+        salesToday = salesArr.filter(s => s.date === today).reduce((s, x) => s + (Number(x.total) || 0), 0);
+      }
+    } catch { /* ignore */ }
+
+    const absentCount = list.filter(p => {
+      if (!p.endDate || p.endDate < today) return false;
+      const last = p.lastCheckIn || p.startDate;
+      if (!last) return false;
+      const diff = Math.round((new Date(today + 'T00:00:00Z') - new Date(String(last).slice(0, 10) + 'T00:00:00Z')) / 86400000);
+      return diff >= 7;
+    }).length;
+
+    box.innerHTML = `
+      <div class="card-bg rounded-2xl p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <span class="block text-[10px] font-bold text-zinc-400">تسجيلات اليوم الجديدة</span>
+          <strong class="text-lg font-black text-emerald-400 mt-0.5 block">${newToday} مشترك</strong>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
+      </div>
+      <div class="card-bg rounded-2xl p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <span class="block text-[10px] font-bold text-zinc-400">تجديدات اليوم</span>
+          <strong class="text-lg font-black text-amber-300 mt-0.5 block">${renewalsToday} اشتراك</strong>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center"><i class="fa-solid fa-arrows-rotate"></i></span>
+      </div>
+      <button type="button" onclick="pgOpenInventory?.()" class="card-bg rounded-2xl p-3.5 flex items-center justify-between gap-2 text-right hover:border-amber-400/40">
+        <div>
+          <span class="block text-[10px] font-bold text-zinc-400">مبيعات المخزن اليوم</span>
+          <strong class="text-base font-black text-sky-300 mt-0.5 block">${salesToday.toLocaleString('en-US')} د.ع</strong>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center"><i class="fa-solid fa-boxes-stacked"></i></span>
+      </button>
+      <button type="button" onclick="openSmartWhatsAppCenter?.('absent')" class="card-bg rounded-2xl p-3.5 flex items-center justify-between gap-2 text-right hover:border-rose-400/40">
+        <div>
+          <span class="block text-[10px] font-bold text-zinc-400">غائبون (7+ أيام)</span>
+          <strong class="text-lg font-black ${absentCount > 0 ? 'text-rose-400' : 'text-zinc-300'} mt-0.5 block">${absentCount} لاعب</strong>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center"><i class="fa-solid fa-user-clock"></i></span>
+      </button>
+    `;
+  }
+
+  function decorateBulkCheckboxes() {
+    const bar = $('pgBulkActionBar');
+    const btn = $('pgBulkModeBtn');
+    if (btn) {
+      btn.className = bulkSelectMode
+        ? 'gold-gradient px-3 py-1.5 rounded-xl font-black flex items-center gap-1.5 transition'
+        : 'bg-zinc-900 hover:border-amber-400/45 text-zinc-200 border border-zinc-700 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition';
+    }
+    if (!bar) return;
+
+    if (!bulkSelectMode) {
+      bar.classList.add('hidden');
+      document.querySelectorAll('.pg-bulk-chk-wrap').forEach(el => el.remove());
+      return;
+    }
+
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      <div class="flex items-center gap-2">
+        <span class="rounded-lg bg-amber-500/20 text-amber-300 px-2.5 py-1 font-black">المحدد: ${bulkSelectedIds.size} مشترك</span>
+        <button type="button" onclick="pgBulkSelectAllVisible()" class="rounded-lg bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 font-bold text-zinc-200">تحديد الكل</button>
+        <button type="button" onclick="pgBulkClearSelection()" class="rounded-lg bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 font-bold text-zinc-400">مسح</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="pgBulkCheckInSelected()" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 font-black text-white flex items-center gap-1"><i class="fa-solid fa-calendar-check"></i><span>حضور جماعي</span></button>
+        <button type="button" onclick="pgBulkExportSelected()" class="rounded-xl bg-sky-600 hover:bg-sky-500 px-3 py-1.5 font-black text-white flex items-center gap-1"><i class="fa-solid fa-file-csv"></i><span>تصدير المحدد</span></button>
+        <button type="button" onclick="pgToggleBulkSelectMode()" class="rounded-xl bg-zinc-800 px-2.5 py-1.5 font-bold text-zinc-300">إنهاء ✕</button>
+      </div>
+    `;
+
+    document.querySelectorAll('#playersGrid > article.pg-player-card').forEach(card => {
+      if (card.querySelector('.pg-bulk-chk-wrap')) return;
+      const profBtn = card.querySelector('button[onclick*="openPlayerProfileModal"]');
+      const m = profBtn && profBtn.getAttribute('onclick')?.match(/openPlayerProfileModal\('([^']+)'\)/);
+      if (!m) return;
+      const pid = m[1];
+      const wrap = document.createElement('label');
+      wrap.className = 'pg-bulk-chk-wrap inline-flex items-center gap-1 cursor-pointer bg-amber-500/15 border border-amber-500/35 rounded-lg px-2 py-0.5 text-[10px] font-black text-amber-300';
+      wrap.innerHTML = `<input type="checkbox" ${bulkSelectedIds.has(pid) ? 'checked' : ''} class="accent-amber-400 w-3.5 h-3.5"><span>تحديد</span>`;
+      wrap.querySelector('input').addEventListener('change', e => {
+        if (e.target.checked) bulkSelectedIds.add(pid);
+        else bulkSelectedIds.delete(pid);
+        decorateBulkCheckboxes();
+      });
+      const topRow = card.querySelector('.pg-player-card__top > div');
+      if (topRow) topRow.prepend(wrap);
+    });
+  }
+
+  window.pgToggleBulkSelectMode = function () {
+    bulkSelectMode = !bulkSelectMode;
+    if (!bulkSelectMode) bulkSelectedIds.clear();
+    if (typeof renderPlayers === 'function') renderPlayers();
+    else decorateBulkCheckboxes();
+  };
+
+  window.pgBulkSelectAllVisible = function () {
+    document.querySelectorAll('#playersGrid button[onclick*="openPlayerProfileModal"]').forEach(btn => {
+      const m = btn.getAttribute('onclick')?.match(/openPlayerProfileModal\('([^']+)'\)/);
+      if (m) bulkSelectedIds.add(m[1]);
+    });
+    if (typeof renderPlayers === 'function') renderPlayers();
+  };
+
+  window.pgBulkClearSelection = function () {
+    bulkSelectedIds.clear();
+    if (typeof renderPlayers === 'function') renderPlayers();
+  };
+
+  window.pgBulkCheckInSelected = function () {
+    if (!bulkSelectedIds.size) { showToast?.('حدّد مشتركاً واحداً على الأقل أولاً', 'warning'); return; }
+    let okCount = 0;
+    const list = typeof players !== 'undefined' ? players : [];
+    bulkSelectedIds.forEach(pid => {
+      const p = list.find(x => String(x.id) === String(pid));
+      if (p && performSmartCheckIn(p).allowed) okCount++;
+    });
+    showToast?.(`تم تسجيل حضور ${okCount} مشترك بنجاح 💪`, 'success');
+    bulkSelectedIds.clear();
+    bulkSelectMode = false;
+    if (typeof renderPlayers === 'function') renderPlayers();
+  };
+
+  window.pgBulkExportSelected = function () {
+    if (!bulkSelectedIds.size) { showToast?.('حدّد مشتركاً واحداً على الأقل للتصدير', 'warning'); return; }
+    const list = (typeof players !== 'undefined' ? players : []).filter(p => bulkSelectedIds.has(String(p.id)));
+    const headers = ['الكود', 'اسم اللاعب', 'الموبايل', 'القسم', 'البدء', 'الانتهاء', 'المدفوع', 'الدين'];
+    const rows = list.map(p => [p.code || '', `"${String(p.name || '').replace(/"/g, '""')}"`, `"${p.phone || ''}"`, `"${p.planType || ''}"`, p.startDate || '', p.endDate || '', p.paidAmount || 0, p.debtAmount || 0]);
+    const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `محدد_مشتركي_بور_جم_${typeof getTodayDateString === 'function' ? getTodayDateString() : 'export'}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast?.(`تم تصدير ${list.length} مشترك بنجاح 📊`, 'success');
+  };
+
+  /* ---------------- 7. Refresh Hook Called by renderPlayers() ---------------- */
   window.pgRefreshMainStudio = function () {
     const list = typeof players !== 'undefined' && Array.isArray(players) ? players : [];
     const total = list.length;
@@ -615,7 +812,9 @@
       activeSub.textContent = `${Math.round((actNum / total) * 100)}% من المشتركين`;
     }
 
+    renderTodayOpsBar();
     renderGateTodayFeed();
+    decorateBulkCheckboxes();
     if (activeWorkspace === 'insights') {
       renderInsightsHub();
     }
