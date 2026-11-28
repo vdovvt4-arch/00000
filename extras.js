@@ -513,9 +513,13 @@
   };
 
   window.closeAllModalsForMobileNav = function () {
-    ['playerModal', 'courseRecordModal', 'financeModal', 'smartCalendarModal', 'renewModal', 'idCardModal', 'auditLogModal', 'settingsModal', 'rcListModal', 'rcViewModal', 'rcSettingsModal', 'rcCloseModal', 'rcMiscModal', 'monthlyReportModal', 'camModal'].forEach(id => {
+    ['playerModal', 'courseRecordModal', 'financeModal', 'smartCalendarModal', 'renewModal', 'idCardModal', 'auditLogModal', 'settingsModal', 'rcListModal', 'rcViewModal', 'rcSettingsModal', 'rcCloseModal', 'rcMiscModal', 'monthlyReportModal', 'camModal', 'pgPlayerProfileModal', 'pgCmdPaletteModal'].forEach(id => {
       const el = $(id);
       if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+    });
+    ['pgStoreModal', 'pgAdvancedModal', 'pgSmartWaModal', 'pgTplModal', 'pgFreezeModal'].forEach(id => {
+      const el = $(id);
+      if (el) el.remove();
     });
     if (typeof closeMobileMenu === 'function') closeMobileMenu();
   };
@@ -588,17 +592,17 @@
         <i class="fa-solid fa-users"></i>
         <span>اللاعبين</span>
       </button>
-      <button type="button" id="mnav-calendar" class="mnav-btn" onclick="closeAllModalsForMobileNav(); openSmartCalendarModal(); setMobileNavActive('mnav-calendar');">
-        <i class="fa-solid fa-calendar-days"></i>
-        <span>التقويم</span>
+      <button type="button" id="mnav-attendance" class="mnav-btn" onclick="closeAllModalsForMobileNav(); pgOpenAttendance?.(); setMobileNavActive('mnav-attendance');">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>حضور QR</span>
       </button>
       <button type="button" id="mnav-add" class="mnav-fab" onclick="closeAllModalsForMobileNav(); openAddModal();">
         <i class="fa-solid fa-user-plus"></i>
-        <span>+ إضافة</span>
+        <span>+ تسجيل</span>
       </button>
-      <button type="button" id="mnav-finance" class="mnav-btn" onclick="closeAllModalsForMobileNav(); openFinanceModal('profits'); setMobileNavActive('mnav-finance');">
-        <i class="fa-solid fa-sack-dollar"></i>
-        <span>المالية</span>
+      <button type="button" id="mnav-store" class="mnav-btn" onclick="closeAllModalsForMobileNav(); openStoreAdmin?.(); setMobileNavActive('mnav-store');">
+        <i class="fa-solid fa-store"></i>
+        <span>المتجر</span>
       </button>
       <button type="button" id="mnav-menu" class="mnav-btn" onclick="toggleMobileMenu(); setMobileNavActive('mnav-menu');">
         <i class="fa-solid fa-bars"></i>

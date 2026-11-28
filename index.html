@@ -226,137 +226,187 @@
     </div>
   </aside>
 
-  <!-- الهيدر العلوي -->
+  <!-- الهيدر العلوي المتجاوب مع كافة الشاشات -->
+  <div id="networkStatus" class="network-status hidden" role="status" aria-live="polite">
+    <i class="fa-solid fa-wifi text-amber-400"></i>
+    <span>وضع عدم الاتصال — التعديلات محفوظة محلياً</span>
+  </div>
+
   <header class="sticky top-0 z-30 border-b border-amber-500/15 bg-[#08080b]/90 backdrop-blur-xl lg:mr-72">
-    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
-      <div class="flex min-w-0 items-center gap-3">
-        <div class="h-10 w-10 shrink-0 rounded-xl border border-amber-400/35 bg-zinc-900 p-1 lg:hidden">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 py-2.5">
+      <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <div class="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl border border-amber-400/35 bg-zinc-900 p-1 lg:hidden">
           <img src="logo.svg" alt="شعار Power Gym" class="h-full w-full object-contain">
         </div>
         <div class="min-w-0">
-          <h1 id="headerGymTitle" class="truncate text-base font-black tracking-wide text-white md:text-lg">Power Gym <span class="text-amber-400">| بور جم</span></h1>
+          <h1 id="headerGymTitle" class="truncate text-sm sm:text-base font-black tracking-wide text-white md:text-lg">Power Gym <span class="text-amber-400">| بور جم</span></h1>
           <p id="headerGymSubtitle" class="flex items-center gap-1.5 truncate text-[10px] font-semibold text-zinc-400 md:text-xs">
             <i class="fa-solid fa-location-dot text-amber-400"></i><span>كربلاء - الحر - قرب فلكة الثورة</span>
           </p>
         </div>
       </div>
 
-      <div class="flex shrink-0 items-center gap-2">
+      <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="openCommandPalette?.()" title="البحث الشامل والأوامر السريعة (Ctrl+K)" class="flex h-9 sm:h-auto items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/90 hover:border-amber-400/40 px-2.5 sm:px-3 py-2 text-xs font-bold text-zinc-300 transition">
+          <i class="fa-solid fa-bolt text-amber-400"></i>
+          <span class="hidden md:inline">أوامر وبحث سريع</span>
+          <kbd class="hidden xl:inline-block rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-black text-zinc-400" dir="ltr">Ctrl K</kbd>
+        </button>
+        <a href="store.html" target="_blank" rel="noopener" title="فتح واجهة متجر القاعة للزبائن" class="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-300 transition">
+          <i class="fa-solid fa-bag-shopping"></i><span>واجهة المتجر</span>
+        </a>
         <button type="button" onclick="pgOpenAttendance?.()" title="تسجيل حضور سريع بالباركود أو الكود" class="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 transition">
           <i class="fa-solid fa-qrcode"></i><span>حضور سريع</span>
         </button>
         <button onclick="openAddModal()" aria-label="تسجيل لاعب جديد" class="pg-cyber-btn pg-cyber-btn--sm">
           <i class="fa-solid fa-user-plus"></i>
-          <span>تسجيل لاعب</span>
+          <span class="hidden xs:inline sm:inline">تسجيل لاعب</span>
         </button>
-        <button onclick="toggleMobileMenu()" id="mobileMenuToggle" aria-label="فتح القائمة الرئيسية" aria-expanded="false" class="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-500/30 bg-zinc-900 text-lg text-amber-300 lg:hidden">
+        <button onclick="toggleMobileMenu()" id="mobileMenuToggle" aria-label="فتح القائمة الرئيسية" aria-expanded="false" class="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-amber-500/30 bg-zinc-900 text-base sm:text-lg text-amber-300 lg:hidden">
           <i class="fa-solid fa-bars"></i>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- المحتوى الرئيسي -->
-  <main class="mx-auto mt-5 max-w-7xl px-4 lg:mr-72" id="playersDirectory">
+  <!-- حاوية المحتوى المتمركزة لجميع الشاشات -->
+  <div class="lg:mr-72">
+  <main class="mx-auto mt-4 sm:mt-5 max-w-7xl px-3 sm:px-5" id="playersDirectory">
 
     <!-- بانر القيادة السينمائي بصورة القاعة -->
     <section class="pg-hero-showcase" aria-label="ملخص القيادة">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
         <div class="max-w-xl">
-          <div class="flex flex-wrap items-center gap-2 mb-2.5">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
             <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/35 px-3 py-0.5 text-[11px] font-black text-amber-300">
-              <i class="fa-solid fa-crown"></i> منظومة إدارة القاعة الذكية
+              <i class="fa-solid fa-crown"></i> منظومة إدارة القاعة الذكية v5.0
             </span>
-            <span id="heroTodayDate" class="text-[11px] font-bold text-zinc-300 bg-black/40 px-2.5 py-0.5 rounded-full border border-white/10"></span>
+            <span id="heroTodayDate" class="text-[11px] font-bold text-zinc-300 bg-black/45 px-2.5 py-0.5 rounded-full border border-white/10"></span>
           </div>
-          <h2 class="text-2xl md:text-3xl font-black text-white leading-snug">أهلاً بك في <span class="text-amber-400">Power Gym</span></h2>
-          <p class="text-xs md:text-sm text-zinc-300 mt-1.5">إدارة شاملة للاشتراكات، الحضور الفوري، المالية، المتجر، وإشعارات الواتساب من شاشة واحدة.</p>
+          <h2 class="text-xl sm:text-2xl md:text-3xl font-black text-white leading-snug">أهلاً بك في <span class="text-amber-400">Power Gym</span></h2>
+          <p class="text-xs md:text-sm text-zinc-300 mt-1.5">إدارة متكاملة للمشتركين، الحضور الفوري، المالية، المتجر الفرعي، وإشعارات الواتساب من شاشة واحدة متجاوبة.</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="rounded-2xl bg-black/65 backdrop-blur-md border border-emerald-500/35 px-4 py-2 text-center">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="rounded-2xl bg-black/65 backdrop-blur-md border border-emerald-500/35 px-3.5 py-2 text-center">
             <span class="block text-[10px] font-bold text-zinc-400">حضور اليوم</span>
-            <span id="heroTodayAttendance" class="text-xl font-black text-emerald-400">0</span>
+            <span id="heroTodayAttendance" class="text-lg sm:text-xl font-black text-emerald-400">0</span>
           </div>
+          <button onclick="openStoreAdmin?.()" class="pg-btn pg-btn--ghost">
+            <i class="fa-solid fa-store text-amber-400"></i> متجر القاعة
+          </button>
+          <button onclick="openSmartWhatsAppCenter?.('soon')" class="pg-btn pg-btn--ghost">
+            <i class="fa-brands fa-whatsapp text-emerald-400"></i> واتساب ذكي
+          </button>
           <button onclick="openMonthlyReportModal?.()" class="pg-btn pg-btn--ghost">
             <i class="fa-solid fa-file-lines text-amber-400"></i> التقرير الشهري
           </button>
-          <button onclick="openSmartWhatsAppCenter?.('soon')" class="pg-btn pg-btn--ghost">
-            <i class="fa-brands fa-whatsapp text-emerald-400"></i> إشعارات واتساب
-          </button>
           <button onclick="pgCloudSyncNow?.()" class="pg-btn pg-btn--ghost">
-            <i class="fa-solid fa-cloud-arrow-up text-amber-400"></i> مزامنة
+            <i class="fa-solid fa-cloud-arrow-up text-sky-400"></i> مزامنة
           </button>
         </div>
       </div>
     </section>
 
     <!-- بطاقات الإحصائيات الـ 6 -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3 mb-4 sm:mb-5">
       <button type="button" onclick="setFilter('all')" class="pg-kpi-card border-r-4 border-r-amber-400">
-        <div>
-          <p class="text-zinc-400 text-[11px] font-bold">إجمالي اللاعبين</p>
-          <p id="statTotal" class="text-2xl font-black text-white mt-0.5">0</p>
+        <div class="min-w-0">
+          <p class="text-zinc-400 text-[10px] sm:text-[11px] font-bold truncate">إجمالي اللاعبين</p>
+          <p id="statTotal" class="text-xl sm:text-2xl font-black text-white mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-base sm:text-lg">
           <i class="fa-solid fa-users"></i>
         </div>
       </button>
 
       <button type="button" onclick="setFilter('active')" class="pg-kpi-card border-r-4 border-r-emerald-500">
-        <div>
-          <p class="text-slate-400 text-[11px] font-bold">اشتراك فعّال</p>
-          <p id="statActive" class="text-2xl font-black text-emerald-400 mt-0.5">0</p>
+        <div class="min-w-0">
+          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">اشتراك فعّال</p>
+          <p id="statActive" class="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-lg">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-base sm:text-lg">
           <i class="fa-solid fa-circle-check"></i>
         </div>
       </button>
 
       <button type="button" onclick="setFilter('soon')" class="pg-kpi-card border-r-4 border-r-amber-400">
-        <div>
-          <p class="text-slate-400 text-[11px] font-bold">ينتهي قريباً</p>
-          <p id="statSoon" class="text-2xl font-black text-amber-400 mt-0.5">0</p>
+        <div class="min-w-0">
+          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">ينتهي قريباً</p>
+          <p id="statSoon" class="text-xl sm:text-2xl font-black text-amber-400 mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-lg">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-base sm:text-lg">
           <i class="fa-solid fa-bell"></i>
         </div>
       </button>
 
       <button type="button" onclick="setFilter('expired')" class="pg-kpi-card border-r-4 border-r-rose-500">
-        <div>
-          <p class="text-slate-400 text-[11px] font-bold">اشتراك منتهي</p>
-          <p id="statExpired" class="text-2xl font-black text-rose-400 mt-0.5">0</p>
+        <div class="min-w-0">
+          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">اشتراك منتهي</p>
+          <p id="statExpired" class="text-xl sm:text-2xl font-black text-rose-400 mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-lg">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-base sm:text-lg">
           <i class="fa-solid fa-circle-xmark"></i>
         </div>
       </button>
 
       <button type="button" data-captain-only="1" onclick="openFinanceModal('profits')" class="pg-kpi-card border-r-4 border-r-purple-500">
-        <div>
-          <p class="text-slate-400 text-[11px] font-bold">صافي الأرباح</p>
-          <p id="statRevenue" class="text-base font-black text-purple-300 mt-1">0 <span class="text-[10px]">د.ع</span></p>
+        <div class="min-w-0">
+          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">صافي الأرباح</p>
+          <p id="statRevenue" class="text-sm sm:text-base font-black text-purple-300 mt-1 truncate">0 <span class="text-[10px]">د.ع</span></p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center text-lg">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center text-base sm:text-lg">
           <i class="fa-solid fa-sack-dollar"></i>
         </div>
       </button>
 
       <button type="button" onclick="openFinanceModal('debts')" class="pg-kpi-card border-r-4 border-r-rose-400">
-        <div>
-          <p class="text-slate-400 text-[11px] font-bold">الديون المتبقية</p>
-          <p id="statDebt" class="text-base font-black text-rose-300 mt-1">0 <span class="text-[10px]">د.ع</span></p>
+        <div class="min-w-0">
+          <p class="text-slate-400 text-[10px] sm:text-[11px] font-bold truncate">الديون المتبقية</p>
+          <p id="statDebt" class="text-sm sm:text-base font-black text-rose-300 mt-1 truncate">0 <span class="text-[10px]">د.ع</span></p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-lg">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-base sm:text-lg">
           <i class="fa-solid fa-hand-holding-dollar"></i>
         </div>
       </button>
     </div>
 
+    <!-- شريط التحليلات الحية وحالة ازدحام القاعة (3 بطاقات ذكية متجاوبة) -->
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-4 sm:mb-5" aria-label="تحليلات القاعة المباشرة">
+      <div class="card-bg rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-xs font-black text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-chart-pie text-emerald-400"></i> صحة وتوزيع الاشتراكات
+          </h3>
+          <span class="text-[10px] font-bold text-zinc-400">تحديث لحظي</span>
+        </div>
+        <div id="pgHealthChart"></div>
+      </div>
+
+      <div class="card-bg rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-black text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-wave-square text-amber-400"></i> نبض الحضور (آخر 7 أيام)
+          </h3>
+          <button type="button" onclick="pgOpenAttendance?.()" class="text-[10px] font-black text-amber-300 hover:underline">سجل الحضور ←</button>
+        </div>
+        <div id="pgAttendancePulse"></div>
+      </div>
+
+      <div class="card-bg rounded-2xl p-4 flex flex-col justify-between md:col-span-2 xl:col-span-1">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-xs font-black text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-signal text-sky-400"></i> حالة ازدحام الأقسام
+          </h3>
+          <span class="text-[10px] font-bold text-zinc-400">اضغط للتغيير</span>
+        </div>
+        <div id="pgLiveCrowdBox"></div>
+      </div>
+    </section>
+
     <!-- متابعة الاشتراكات -->
-    <section id="dailyFollowUp" class="card-bg mb-5 rounded-2xl p-4 md:p-5" aria-labelledby="dailyFollowUpTitle">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <section id="dailyFollowUp" class="card-bg mb-4 sm:mb-5 rounded-2xl p-4 md:p-5" aria-labelledby="dailyFollowUpTitle">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 id="dailyFollowUpTitle" class="flex items-center gap-2 text-sm font-black text-white">
             <i class="fa-solid fa-list-check text-cyan-400" aria-hidden="true"></i>
@@ -374,15 +424,18 @@
       <div id="dailyFollowUpList" class="daily-follow-up-list" aria-live="polite"></div>
     </section>
 
-    <!-- شريط البحث والفلترة -->
-    <div class="card-bg p-4 rounded-2xl mb-5 space-y-3">
-      <div class="flex flex-col lg:flex-row justify-between items-center gap-3">
-        <div class="relative w-full lg:w-96">
-          <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3.5 text-slate-400"></i>
-          <input type="text" id="searchInput" oninput="renderPlayers()" aria-keyshortcuts="/" title="بحث سريع — اضغط / للانتقال إلى البحث" placeholder="ابحث بالاسم، رقم الموبايل، أو كود اللاعب..." class="w-full bg-slate-950 border border-slate-700/80 rounded-xl pr-10 pl-4 py-2.5 text-sm focus:outline-none focus:border-cyan-400 text-white">
+    <!-- شريط البحث والفلترة المتقدم -->
+    <div class="card-bg p-3.5 sm:p-4 rounded-2xl mb-4 sm:mb-5 space-y-3">
+      <div class="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
+        <div class="relative w-full lg:w-96 shrink-0">
+          <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+          <input type="text" id="searchInput" oninput="renderPlayers()" aria-keyshortcuts="/" title="بحث سريع — اضغط / للانتقال إلى البحث" placeholder="ابحث بالاسم، رقم الموبايل، أو كود اللاعب..." class="w-full bg-slate-950 border border-slate-700/80 rounded-xl pr-10 pl-9 py-2.5 text-sm focus:outline-none focus:border-amber-400 text-white">
+          <button type="button" id="clearSearchBtn" onclick="document.getElementById('searchInput').value=''; renderPlayers();" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg bg-slate-800 text-slate-300 hover:text-white items-center justify-center text-xs" aria-label="مسح البحث">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
 
-        <div class="flex items-center gap-2 w-full lg:w-auto overflow-x-auto pb-1 lg:pb-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
           <button onclick="setFilter('all')" id="flt-all" class="filter-btn pg-filter-pill is-active">الكل</button>
           <button onclick="setFilter('followup')" id="flt-followup" class="filter-btn pg-filter-pill">تحتاج متابعة 🔔</button>
           <button onclick="setFilter('active')" id="flt-active" class="filter-btn pg-filter-pill">الفعّالين 🟢</button>
@@ -393,21 +446,31 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-800/80 text-xs">
-        <div class="flex items-center gap-2">
-          <span class="text-slate-400 font-bold"><i class="fa-solid fa-arrow-down-wide-short text-cyan-400 ml-1"></i>ترتيب حسب:</span>
-          <select id="sortSelect" onchange="renderPlayers()" class="bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-slate-200 font-bold focus:border-cyan-400 focus:outline-none">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-800/80 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="planFilterSelect" onchange="renderPlayers()" aria-label="تصفية حسب القسم" class="bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-slate-200 font-bold focus:border-amber-400 focus:outline-none">
+            <option value="all">كل الأقسام</option>
+            <option value="حديد">حديد عام</option>
+            <option value="كارديو">أجهزة وكارديو</option>
+            <option value="VIP">شامل VIP</option>
+            <option value="تدريب خاص">تدريب خاص</option>
+          </select>
+
+          <select id="sortSelect" onchange="renderPlayers()" aria-label="ترتيب المشتركين" class="bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-slate-200 font-bold focus:border-amber-400 focus:outline-none">
             <option value="newest">الأحدث تسجيلاً</option>
             <option value="expiry_asc">الأقرب انتهاءً</option>
+            <option value="attendance_desc">الأكثر التزاماً وحضوراً 🔥</option>
             <option value="name_asc">الاسم (أ - ي)</option>
             <option value="debt_desc">الأعلى ديناً</option>
           </select>
+
+          <span id="playersCountLabel" class="text-[11px] font-bold text-zinc-400 px-1"></span>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 mr-auto sm:mr-0">
           <button onclick="exportToExcelCSV()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition">
             <i class="fa-solid fa-file-csv"></i>
-            <span>تصدير Excel</span>
+            <span class="hidden sm:inline">تصدير Excel</span>
           </button>
 
           <div class="bg-slate-950 p-1 rounded-lg border border-slate-800 flex items-center">
@@ -422,13 +485,13 @@
       </div>
     </div>
 
-    <!-- شبكة بطاقات اللاعبين -->
-    <div id="playersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <!-- شبكة بطاقات اللاعبين المتجاوبة لجميع الشاشات -->
+    <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4"></div>
 
     <!-- جدول اللاعبين -->
     <div id="playersTableContainer" class="hidden card-bg rounded-2xl overflow-hidden border border-slate-800">
       <div class="overflow-x-auto">
-        <table class="w-full text-right text-xs">
+        <table class="w-full text-right text-xs min-w-[680px]">
           <thead class="bg-slate-900/90 text-slate-300 border-b border-slate-800 font-black">
             <tr>
               <th class="p-3.5">اللاعب</th>
@@ -445,6 +508,7 @@
       </div>
     </div>
   </main>
+  </div>
 
   <!-- وضع المدرب المساعد -->
   <main id="coachModePanel" class="hidden min-h-screen px-4 py-8">
@@ -1132,10 +1196,10 @@
     </div>
   </div>
 
-  <footer class="mx-auto max-w-7xl px-4 pt-8 pb-6 text-center lg:mr-72">
-    <div class="border-t border-cyan-500/15 pt-5">
-      <p class="text-sm text-slate-400">تقديم <span class="font-black tracking-widest text-cyan-300">شركة FRD</span></p>
-      <p class="text-[10px] text-slate-600 mt-1">Power Gym Studio v3.0</p>
+  <footer class="lg:mr-72 px-4 pt-8 pb-6 text-center">
+    <div class="mx-auto max-w-7xl border-t border-amber-500/15 pt-5">
+      <p class="text-sm text-slate-400">تقديم <span class="font-black tracking-widest text-amber-300">شركة FRD</span></p>
+      <p class="text-[10px] text-slate-500 mt-1">Power Gym Studio v5.0 · Cloud &amp; Store Edition</p>
     </div>
   </footer>
 

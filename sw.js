@@ -1,5 +1,5 @@
 // Service Worker - Power Gym Studio v4.0 (PWA Offline-First + Auth Safe)
-const CACHE_NAME = 'power-gym-web-v50';
+const CACHE_NAME = 'power-gym-web-v51';
 const LOCAL_ASSETS = [
   './',
   './index.html',
