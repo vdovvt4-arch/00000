@@ -588,24 +588,24 @@
     nav.id = 'mobileBottomNav';
     nav.setAttribute('aria-label', 'شريط تنقل الهاتف');
     nav.innerHTML = `
-      <button type="button" id="mnav-players" class="mnav-btn is-active" onclick="closeAllModalsForMobileNav(); pgSwitchWorkspace?.('all'); setMobileNavActive('mnav-players');">
-        <i class="fa-solid fa-gauge-high"></i>
-        <span>القيادة</span>
+      <button type="button" id="mnav-players" class="mnav-btn is-active" onclick="closeAllModalsForMobileNav(); pgSwitchWorkspace?.('members'); setMobileNavActive('mnav-players');">
+        <i class="fa-solid fa-users"></i>
+        <span>المشتركون</span>
       </button>
       <button type="button" id="mnav-attendance" class="mnav-btn" onclick="closeAllModalsForMobileNav(); pgSwitchWorkspace?.('gate'); setMobileNavActive('mnav-attendance');">
-        <i class="fa-solid fa-id-card-clip"></i>
-        <span>الاستقبال</span>
+        <i class="fa-solid fa-qrcode"></i>
+        <span>الحضور</span>
       </button>
       <button type="button" id="mnav-add" class="mnav-fab" onclick="closeAllModalsForMobileNav(); openAddModal();">
         <i class="fa-solid fa-user-plus"></i>
         <span>+ مشترك</span>
       </button>
-      <button type="button" id="mnav-insights" class="mnav-btn" onclick="closeAllModalsForMobileNav(); pgSwitchWorkspace?.('insights'); setMobileNavActive('mnav-insights');">
-        <i class="fa-solid fa-trophy"></i>
-        <span>التحليلات</span>
+      <button type="button" id="mnav-insights" class="mnav-btn" onclick="closeAllModalsForMobileNav(); pgSwitchWorkspace?.('all'); setMobileNavActive('mnav-insights');">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>المالية</span>
       </button>
-      <button type="button" id="mnav-menu" class="mnav-btn" onclick="toggleMobileMenu(); setMobileNavActive('mnav-menu');">
-        <i class="fa-solid fa-bars"></i>
+      <button type="button" id="mnav-menu" class="mnav-btn" onclick="toggleMobileMenu();">
+        <i class="fa-solid fa-grip"></i>
         <span>القائمة</span>
       </button>
     `;

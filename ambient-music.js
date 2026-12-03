@@ -188,15 +188,20 @@
   function renderUi() {
     const btn = document.getElementById('pgAmbientBtn');
     if (btn) {
-      if (!isPlaying) {
-        btn.innerHTML = '<i class="fa-solid fa-music text-cyan-400"></i><span class="hidden sm:inline">بيانو هادئ</span>';
-        btn.className = 'flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-xs font-bold text-slate-200 hover:border-cyan-400/50 transition';
-      } else if (!isPanelOpen) {
-        btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i><span class="hidden sm:inline">القائمة (يعمل)</span>';
-        btn.className = 'flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 transition';
+      const inSidebar = Boolean(btn.closest('#pgSidebarMusicSlot'));
+      if (inSidebar) {
+        btn.className = isPlaying
+          ? 'sidebar-link is-active'
+          : 'sidebar-link';
+        btn.innerHTML = isPlaying
+          ? '<i class="fa-solid fa-volume-high !text-emerald-400"></i><span>إيقاف الموسيقى الهادئة</span>'
+          : '<i class="fa-solid fa-music"></i><span>موسيقى بيانو هادئة</span>';
+      } else if (!isPlaying) {
+        btn.innerHTML = '<i class="fa-solid fa-music text-amber-400"></i><span class="hidden sm:inline">بيانو هادئ</span>';
+        btn.className = 'flex h-9 items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/90 px-3 text-xs font-bold text-zinc-200 hover:border-amber-400/50 transition';
       } else {
         btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-400"></i><span class="hidden sm:inline">إيقاف البيانو</span>';
-        btn.className = 'flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 transition';
+        btn.className = 'flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-300 transition';
       }
     }
 
@@ -230,16 +235,14 @@
 
   function injectButton() {
     if (document.getElementById('pgAmbientBtn')) return;
-    const headerActions = document.querySelector('header.sticky .mx-auto');
-    if (!headerActions) return;
+    const targetSlot = document.getElementById('pgSidebarMusicSlot') || document.getElementById('pgHeaderActions');
+    if (!targetSlot) return;
     const btn = document.createElement('button');
     btn.id = 'pgAmbientBtn';
     btn.type = 'button';
     btn.onclick = window.pgToggleAmbientMusic;
     btn.title = 'تشغيل / إيقاف موسيقى بيانو هادئة من داخل الموقع';
-    const refChild = headerActions.children[1];
-    if (refChild) headerActions.insertBefore(btn, refChild);
-    else headerActions.appendChild(btn);
+    targetSlot.appendChild(btn);
     renderUi();
   }
 

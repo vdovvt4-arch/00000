@@ -246,9 +246,9 @@
 
     const m = document.createElement('div');
     m.id = 'pgNotifModal';
-    m.className = 'fixed inset-0 z-[92] modal-backdrop flex items-start justify-center p-4 pt-16 overflow-y-auto';
+    m.className = 'fixed inset-0 z-[92] modal-backdrop flex items-center justify-center p-4 overflow-y-auto';
     m.onclick = e => { if (e.target === m) m.remove(); };
-    m.innerHTML = `<section id="pgNotifBody" class="card-bg w-full max-w-xl rounded-3xl p-4 space-y-3 border border-amber-500/30 shadow-2xl"></section>`;
+    m.innerHTML = `<section id="pgNotifBody" class="card-bg w-full max-w-xl rounded-3xl p-4 sm:p-5 space-y-3 border border-amber-500/30 shadow-2xl max-h-[90dvh] overflow-y-auto"></section>`;
     document.body.appendChild(m);
     renderNotifModalBody();
   };
@@ -295,21 +295,20 @@
 
   function injectBell() {
     if ($('pgNotifBell')) return;
-    const headerRow = document.querySelector('header.sticky .mx-auto');
-    if (!headerRow) return;
+    const actionsWrap = $('pgHeaderActions') || document.querySelector('header.sticky .mx-auto > div:last-child');
+    if (!actionsWrap) return;
     const btn = document.createElement('button');
     btn.id = 'pgNotifBell';
     btn.type = 'button';
     btn.onclick = window.pgToggleNotifPanel;
     btn.title = 'مركز الإشعارات';
-    btn.className = 'relative flex items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900/90 px-3 py-2 text-xs font-bold text-zinc-200 hover:border-amber-400/50 transition';
+    btn.setAttribute('aria-label', 'مركز الإشعارات');
+    btn.className = 'relative flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/90 text-xs font-bold text-zinc-200 hover:border-amber-400/50 transition shrink-0';
     btn.innerHTML = `
       <i class="fa-solid fa-bell text-amber-400 text-sm"></i>
-      <span id="pgNotifCount" class="hidden -mt-3 -mr-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white">0</span>
+      <span id="pgNotifCount" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] rounded-full bg-rose-600 px-1 text-[9px] leading-[18px] text-center font-black text-white shadow">0</span>
     `;
-    const refChild = headerRow.children[1];
-    if (refChild) headerRow.insertBefore(btn, refChild);
-    else headerRow.appendChild(btn);
+    actionsWrap.insertBefore(btn, actionsWrap.firstChild);
 
     updateBellBadge();
   }
