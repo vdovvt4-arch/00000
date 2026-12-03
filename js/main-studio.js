@@ -20,7 +20,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let activeWorkspace = 'all';
+  let activeWorkspace = 'members';
   let gateStream = null;
   let gateTimer = null;
   let gateSoundOn = localStorage.getItem('pg_gate_sound_v1') !== '0';
@@ -119,9 +119,23 @@
   }
 
   /* ---------------- 3. Multi-Workspace Switcher ---------------- */
+  window.pgToggleAdvancedFilters = function () {
+    const panel = $('pgAdvancedFilterPanel');
+    const btn = $('pgAdvFilterToggleBtn');
+    if (!panel) return;
+    const willOpen = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !willOpen);
+    if (btn) {
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      btn.classList.toggle('border-amber-400/50', willOpen);
+      btn.classList.toggle('text-amber-300', willOpen);
+    }
+  };
+
   window.pgSwitchWorkspace = function (ws) {
-    const valid = ['all', 'gate', 'members', 'insights'];
-    activeWorkspace = valid.includes(ws) ? ws : 'all';
+    const normalized = ws === 'insights' ? 'all' : ws;
+    const valid = ['members', 'gate', 'all'];
+    activeWorkspace = valid.includes(normalized) ? normalized : 'members';
     try { sessionStorage.setItem(WS_KEY, activeWorkspace); } catch { /* ignore */ }
 
     if (activeWorkspace !== 'gate') stopGateCamera();
@@ -131,10 +145,10 @@
     const insights = $('pgInsightsWorkspace');
     const members = $('pgMembersSection');
 
-    if (overview) overview.classList.toggle('hidden', activeWorkspace !== 'all');
+    if (members) members.classList.toggle('hidden', activeWorkspace !== 'members');
     if (gate) gate.classList.toggle('hidden', activeWorkspace !== 'gate');
-    if (insights) insights.classList.toggle('hidden', activeWorkspace !== 'insights');
-    if (members) members.classList.toggle('hidden', !(activeWorkspace === 'all' || activeWorkspace === 'members'));
+    if (overview) overview.classList.toggle('hidden', activeWorkspace !== 'all');
+    if (insights) insights.classList.toggle('hidden', activeWorkspace !== 'all');
 
     document.querySelectorAll('[data-ws-tab]').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.wsTab === activeWorkspace);
@@ -143,7 +157,7 @@
       btn.classList.toggle('is-active', btn.dataset.wsLink === activeWorkspace);
     });
 
-    const mnavMap = { all: 'mnav-players', gate: 'mnav-attendance', insights: 'mnav-insights', members: 'mnav-players' };
+    const mnavMap = { members: 'mnav-players', gate: 'mnav-attendance', all: 'mnav-insights' };
     if (typeof window.setMobileNavActive === 'function' && mnavMap[activeWorkspace]) {
       window.setMobileNavActive(mnavMap[activeWorkspace]);
     }
@@ -151,7 +165,7 @@
     if (activeWorkspace === 'gate') {
       renderGateTodayFeed();
       setTimeout(() => $('pgGateSearchInput')?.focus(), 60);
-    } else if (activeWorkspace === 'insights') {
+    } else if (activeWorkspace === 'all') {
       renderInsightsHub();
     }
 
@@ -805,17 +819,25 @@
     const debtSub = $('statDebtCountSub');
     if (debtSub) debtSub.textContent = debtorsCount > 0 ? `${debtorsCount} مشترك بذمته دين` : 'لا توجد ديون معلقة';
 
-    const activeEl = $('statActive');
+    const activeNum = Number($('statActive')?.textContent) || 0;
+    const soonNum = Number($('statSoon')?.textContent) || 0;
+    const expNum = Number($('statExpired')?.textContent) || 0;
+
+    const setQuick = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    setQuick('quickStatTotal', total);
+    setQuick('quickStatActive', activeNum);
+    setQuick('quickStatFollowup', soonNum + expNum);
+    setQuick('quickStatDebtCount', debtorsCount);
+
     const activeSub = $('statActiveSub');
-    if (activeEl && activeSub && total > 0) {
-      const actNum = Number(activeEl.textContent) || 0;
-      activeSub.textContent = `${Math.round((actNum / total) * 100)}% من المشتركين`;
+    if (activeSub && total > 0) {
+      activeSub.textContent = `${Math.round((activeNum / total) * 100)}% من المشتركين`;
     }
 
     renderTodayOpsBar();
     renderGateTodayFeed();
     decorateBulkCheckboxes();
-    if (activeWorkspace === 'insights') {
+    if (activeWorkspace === 'all') {
       renderInsightsHub();
     }
   };
@@ -825,10 +847,14 @@
     updateLiveClock();
     setInterval(updateLiveClock, 15000);
 
+    let initialWs = 'members';
     try {
       const savedWs = sessionStorage.getItem(WS_KEY);
-      if (savedWs && savedWs !== 'all') window.pgSwitchWorkspace(savedWs);
+      if (savedWs && ['members', 'gate', 'all', 'insights'].includes(savedWs)) {
+        initialWs = savedWs;
+      }
     } catch { /* ignore */ }
+    window.pgSwitchWorkspace(initialWs);
 
     window.pgRefreshMainStudio();
   }

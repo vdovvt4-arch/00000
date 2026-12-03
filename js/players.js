@@ -1282,7 +1282,6 @@ function renderPlayers() {
     const safeId = sanitizeId(player.id);
     const sub = getSubscriptionStatus(player.endDate);
     const isFrozen = frozenSet.has(String(player.id));
-    const waLink = player.activationSent ? generateWhatsAppAlertLink(player) : generateWhatsAppLink(player);
     const avatarSrc = sanitizePhotoSource(player.photo);
     const hasDebt = Number(player.debtAmount) > 0;
     const checkedInToday = player.lastCheckIn === getTodayDateString();
@@ -1293,100 +1292,60 @@ function renderPlayers() {
       <article class="pg-player-card pg-status-${cardStatus}">
         <div class="pg-player-card__top">
           <div class="flex items-center gap-1.5">
-            <span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-950/90 text-cyan-300 border border-cyan-400/25" dir="ltr">${escapeHtml(player.code || 'PG')}</span>
-            <button type="button" onclick="openPlayerProfileModal('${safeId}')" class="pg-icon-mini" title="ملف اللاعب الشامل 360°" aria-label="ملف اللاعب ${escapeHtml(player.name)}">
-              <i class="fa-solid fa-address-card text-amber-300"></i>
-            </button>
-            <button type="button" onclick="openEditModal('${safeId}')" class="pg-icon-mini" title="تعديل بيانات اللاعب" aria-label="تعديل بيانات اللاعب ${escapeHtml(player.name)}">
-              <i class="fa-solid fa-pen-to-square"></i>
-            </button>
-            <button type="button" onclick="deletePlayer('${safeId}')" class="pg-icon-mini pg-icon-mini--danger" title="حذف اللاعب" aria-label="حذف اللاعب ${escapeHtml(player.name)}">
-              <i class="fa-solid fa-trash-can"></i>
-            </button>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-zinc-950 text-amber-300 border border-amber-400/25" dir="ltr">${escapeHtml(player.code || 'PG')}</span>
+            <span class="text-[10px] font-bold text-zinc-400 truncate max-w-[130px]"><i class="fa-solid ${planIconClass(player.planType)} text-amber-400 ml-1"></i>${escapeHtml(player.planType || 'حديد عام')}</span>
           </div>
           <span class="${isFrozen ? 'pg-badge pg-badge--frozen' : sub.badgeClass}">
-            ${isFrozen ? '❄️ اشتراك مجمّد' : escapeHtml(sub.label)}
+            ${isFrozen ? '❄️ مجمّد' : escapeHtml(sub.label)}
           </span>
         </div>
 
-        <div class="pg-player-card__identity cursor-pointer group" onclick="openPlayerProfileModal('${safeId}')" title="اضغط لفتح الملف الشامل للاعب">
+        <div class="pg-player-card__identity cursor-pointer group" onclick="openPlayerProfileModal('${safeId}')" title="اضغط لفتح تفاصيل وخيارات اللاعب">
           <div class="relative shrink-0">
             ${avatarSrc === DEFAULT_AVATAR
-              ? initialsAvatarHtml(player.name, 'pg-avatar--card')
-              : `<img src="${avatarSrc}" alt="${escapeHtml(player.name)}" class="w-15 h-15 sm:w-16 sm:h-16 rounded-2xl object-cover border border-cyan-400/30 group-hover:border-amber-400 transition">`}
-            ${checkedInToday ? `<span title="حاضر اليوم" class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 text-[10px] flex items-center justify-center absolute -bottom-1 -left-1 border-2 border-slate-950 shadow"><i class="fa-solid fa-check"></i></span>` : ''}
+              ? initialsAvatarHtml(player.name, 'pg-avatar--sm')
+              : `<img src="${avatarSrc}" alt="${escapeHtml(player.name)}" class="w-12 h-12 rounded-2xl object-cover border border-amber-400/35 group-hover:border-amber-400 transition">`}
+            ${checkedInToday ? `<span title="حاضر اليوم" class="w-4 h-4 rounded-full bg-emerald-500 text-zinc-950 text-[9px] flex items-center justify-center absolute -bottom-1 -left-1 border border-zinc-950 shadow"><i class="fa-solid fa-check"></i></span>` : ''}
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="text-base font-black text-white group-hover:text-amber-300 transition truncate">${escapeHtml(player.name)}</h3>
-            <p class="text-[11px] font-bold text-cyan-300 mt-0.5 truncate">
-              <i class="fa-solid ${planIconClass(player.planType)} ml-1"></i>${escapeHtml(player.planType || 'حديد عام')}
-            </p>
-            <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-400" onclick="event.stopPropagation()">
-              <span>${Number(player.age)} سنة</span>
+            <h3 class="text-sm sm:text-base font-black text-white group-hover:text-amber-300 transition truncate">${escapeHtml(player.name)}</h3>
+            <div class="flex items-center gap-2 mt-0.5 text-[11px] text-zinc-400" onclick="event.stopPropagation()">
+              <a href="tel:${escapeHtml(player.phone)}" class="hover:text-white font-bold" dir="ltr"><i class="fa-solid fa-phone text-[10px] text-emerald-400 mr-1"></i>${escapeHtml(player.phone)}</a>
               <span>•</span>
-              <a href="tel:${escapeHtml(player.phone)}" class="hover:text-white underline decoration-dotted" dir="ltr">${escapeHtml(player.phone)}</a>
+              <span>🔥 ${Number(player.attendanceCount || 0)}</span>
             </div>
           </div>
         </div>
 
-        <div class="pg-progress pg-progress--${sub.status}" title="نسبة الوقت المنقضي من الاشتراك">
-          <span style="--p:${subscriptionProgressPct(player)}%"></span>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 bg-slate-950/75 border border-slate-800/80 rounded-xl p-2 text-center">
+        <div class="grid grid-cols-2 gap-2 bg-zinc-950/75 border border-zinc-800/80 rounded-xl px-3 py-2 text-xs">
           <div>
-            <span class="block text-[10px] text-slate-500">البدء</span>
-            <span class="text-[11px] font-bold text-slate-200" dir="ltr">${escapeHtml(player.startDate)}</span>
+            <span class="block text-[10px] text-zinc-400">ينتهي (${escapeHtml(endDayName)})</span>
+            <span class="font-black ${sub.status === 'expired' ? 'text-rose-400' : 'text-white'}" dir="ltr">${escapeHtml(player.endDate)}</span>
           </div>
-          <div class="border-x border-slate-800">
-            <span class="block text-[10px] text-slate-500">المدة</span>
-            <span class="text-xs font-black text-amber-300">${Number(player.durationMonths) === 0.5 ? 'نصف شهر' : Number(player.durationMonths) + ' شهر'}</span>
-          </div>
-          <div>
-            <span class="block text-[10px] text-slate-500">ينتهي (${escapeHtml(endDayName)})</span>
-            <span class="text-[11px] font-black ${sub.status === 'expired' ? 'text-rose-400' : 'text-emerald-400'}" dir="ltr">${escapeHtml(player.endDate)}</span>
+          <div onclick="openFinanceModal('debts')" class="cursor-pointer text-left">
+            <span class="block text-[10px] text-zinc-400">${hasDebt ? 'الدين المتبقي' : 'المبلغ المدفوع'}</span>
+            ${hasDebt
+              ? `<span class="font-black text-rose-400">${Number(player.debtAmount).toLocaleString('en-US')} د.ع</span>`
+              : `<span class="font-black text-emerald-400">${Number(player.paidAmount || 0).toLocaleString('en-US')} د.ع</span>`}
           </div>
         </div>
 
-        <div onclick="openFinanceModal('debts')" class="cursor-pointer hover:border-cyan-500/40 transition flex items-center justify-between text-[11px] bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800/80" title="اضغط لتعديل المبلغ المدفوع أو الدين">
-          <div>
-            <span class="text-slate-400">المدفوع:</span>
-            <span class="font-black text-emerald-400">${Number(player.paidAmount || 0).toLocaleString('en-US')} د.ع</span>
-          </div>
-          ${hasDebt ? `
-            <div class="bg-rose-500/15 text-rose-300 px-2 py-0.5 rounded-lg font-black border border-rose-500/30">
-              متبقي: ${Number(player.debtAmount).toLocaleString('en-US')} د.ع
-            </div>
-          ` : `
-            <div class="text-slate-300 text-[10px] font-bold">
-              🔥 حضور: <b class="text-white">${Number(player.attendanceCount || 0)}</b>
-            </div>
-          `}
-        </div>
-
-        ${player.notes ? `
-          <p class="text-[11px] text-slate-300 bg-slate-900/70 border-r-2 border-cyan-400 pr-2 py-1 rounded">
-            <i class="fa-solid fa-note-sticky text-cyan-400 ml-1"></i>${escapeHtml(player.notes)}
-          </p>
-        ` : ''}
-
-        <div class="pt-2 border-t border-slate-800/80 flex items-center gap-1.5 flex-wrap mt-auto">
-          <button onclick="sendSubscriptionAlertById('${safeId}')" class="pg-card-cta flex-1 min-w-[110px]" title="إرسال إشعار الاشتراك عبر واتساب">
-            <i class="fa-brands fa-whatsapp text-sm"></i>
-            <span>واتساب</span>
+        <div class="pt-1.5 border-t border-zinc-800/70 grid grid-cols-4 gap-1.5 mt-auto">
+          <button type="button" onclick="checkInPlayerToday('${safeId}')" class="col-span-1 rounded-xl py-2 px-2 text-xs font-black flex items-center justify-center gap-1 transition ${checkedInToday ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300' : 'bg-zinc-900 border border-zinc-800 hover:border-emerald-500/40 text-zinc-200'}" title="تسجيل حضور اليوم">
+            <i class="fa-solid fa-check text-emerald-400"></i>
+            <span>حضور</span>
           </button>
-          <button onclick="openRenewModal('${safeId}')" class="pg-card-action" title="تجديد الاشتراك">
+          <button type="button" onclick="openRenewModal('${safeId}')" class="col-span-1 pg-card-action py-2 px-2" title="تجديد الاشتراك">
             <i class="fa-solid fa-arrows-rotate"></i>
             <span>تجديد</span>
           </button>
-          <button type="button" onclick="checkInPlayerToday('${safeId}')" class="pg-card-icon ${checkedInToday ? 'is-checked' : ''}" title="${checkedInToday ? 'تم تسجيل الحضور اليوم' : 'تسجيل حضور اليوم'}">
-            <i class="fa-solid fa-calendar-check"></i>
+          <button type="button" onclick="sendSubscriptionAlertById('${safeId}')" class="col-span-1 pg-card-cta py-2 px-2" title="إشعار واتساب">
+            <i class="fa-brands fa-whatsapp"></i>
+            <span>واتساب</span>
           </button>
-          <button type="button" onclick="openIdCardModal('${safeId}')" class="pg-card-icon" title="بطاقة العضوية">
-            <i class="fa-solid fa-id-card text-cyan-300"></i>
-          </button>
-          <button type="button" onclick="openPlayerCourseModal('${safeId}')" class="pg-card-icon" title="ملف الكورس">
-            <i class="fa-solid fa-notes-medical text-sky-300"></i>
+          <button type="button" onclick="openPlayerProfileModal('${safeId}')" class="col-span-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-400/40 py-2 px-2 text-xs font-bold text-zinc-200 flex items-center justify-center gap-1 transition" title="المزيد (البطاقة، الكورس، تعديل، حذف)">
+            <i class="fa-solid fa-ellipsis text-amber-300"></i>
+            <span>المزيد</span>
           </button>
         </div>
       </article>
@@ -1534,7 +1493,7 @@ window.openPlayerProfileModal = function (playerId) {
             </a>
           </div>
         </div>
-        <button type="button" onclick="closePlayerProfileModal()" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center shrink-0">
+        <button type="button" onclick="closePlayerProfileModal()" class="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center shrink-0">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -1614,6 +1573,9 @@ window.openPlayerProfileModal = function (playerId) {
         </button>
         <button type="button" onclick="closePlayerProfileModal(); openEditModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-pen-to-square"></i><span>تعديل البيانات</span>
+        </button>
+        <button type="button" onclick="closePlayerProfileModal(); deletePlayer('${safeId}');" class="col-span-2 sm:col-span-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 py-2 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-trash-can"></i><span>حذف المشترك من القاعة</span>
         </button>
       </div>
     </div>

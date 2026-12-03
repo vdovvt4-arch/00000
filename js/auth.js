@@ -118,31 +118,24 @@
       header.appendChild(box);
     }
 
+    box.className = 'mt-2.5 rounded-xl border border-zinc-800 bg-zinc-900/90 px-3 py-2 pg-sidebar-hide-collapsed';
+
     const r = readRoleState();
     const isSup = r.role === 'supervisor';
-    const roleBadge = isSup
-      ? '<span class="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-300">مشرف القاعة 🛡️</span>'
-      : '<span class="rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-black text-amber-300">كابتن مدير 👑</span>';
 
     box.innerHTML = `
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2 text-[11px]">
         <div class="flex items-center gap-2 min-w-0">
-          <div class="h-8 w-8 rounded-xl ${isSup ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'} flex items-center justify-center text-xs font-black shrink-0">
+          <span class="h-7 w-7 rounded-lg ${isSup ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'} flex items-center justify-center text-xs shrink-0">
             <i class="fa-solid ${isSup ? 'fa-user-shield' : 'fa-crown'}"></i>
-          </div>
-          <div class="min-w-0">
-            <p class="truncate text-xs font-black text-white">${esc(r.supervisorName)}</p>
-            <p class="truncate text-[10px] text-zinc-400">دخول مباشر · بدون حساب Google</p>
-          </div>
+          </span>
+          <span class="truncate font-black text-white">${esc(r.supervisorName)}</span>
+          <button type="button" onclick="pgCloudSyncNow?.()" id="pgCloudStatusBadge" class="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 shrink-0" title="مزامنة السحابة الآن">
+            <i class="fa-solid fa-cloud-check"></i><span>متصل</span>
+          </button>
         </div>
-        <button type="button" onclick="pgSwitchRoleQuick()" title="تبديل الصلاحية (مدير / مشرف)" class="rounded-lg bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1.5 text-[10px] font-bold text-amber-300 transition shrink-0">
-          تبديل
-        </button>
-      </div>
-      <div class="mt-2 flex items-center justify-between gap-1 text-[10px]">
-        ${roleBadge}
-        <button type="button" onclick="pgCloudSyncNow?.()" id="pgCloudStatusBadge" class="flex items-center gap-1 rounded-lg bg-zinc-950 border border-zinc-800 px-2 py-0.5 font-bold text-emerald-300 hover:border-amber-400/40">
-          <i class="fa-solid fa-database"></i><span>متصل بـ PostgreSQL</span>
+        <button type="button" onclick="pgSwitchRoleQuick(); closeMobileMenu?.();" class="rounded-lg bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 text-[10px] font-bold text-amber-300 transition shrink-0">
+          ${isSup ? 'وضع مشرف' : 'وضع مدير'} ⇄
         </button>
       </div>
     `;
