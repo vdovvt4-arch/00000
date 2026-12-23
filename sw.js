@@ -1,8 +1,11 @@
-// Service Worker - Power Gym Studio v4.0 (PWA Offline-First + Auth Safe)
-const CACHE_NAME = 'power-gym-web-v54';
+// Service Worker - Power Gym Studio v8.1 (PWA Instant Update + Smart Cache Revalidation)
+const APP_VERSION = '8.4.0';
+const CACHE_NAME = 'power-gym-web-v58';
 const LOCAL_ASSETS = [
   './',
   './index.html',
+  './card.html',
+  './card.js',
   './dist/app.css',
   './assets/images/hero-gym.jpg',
   './assets/images/iron-zone.jpg',
@@ -45,9 +48,20 @@ const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflar
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(LOCAL_ASSETS))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(async cache => {
+      await Promise.allSettled(
+        LOCAL_ASSETS.map(asset =>
+          fetch(new Request(asset, { cache: 'reload' }))
+            .then(res => (res && res.ok ? cache.put(asset, res) : null))
+            .catch(() => cache.add(asset).catch(() => null))
+        )
+      );
+      // Activate immediately only on fresh install (when no previous SW controls pages)
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: false });
+      if (!clients || clients.length === 0) {
+        await self.skipWaiting();
+      }
+    })
   );
 });
 
@@ -56,7 +70,22 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(async () => {
+        const allClients = await self.clients.matchAll({ type: 'window' });
+        allClients.forEach(client => {
+          client.postMessage({ type: 'SW_ACTIVATED', version: APP_VERSION, cache: CACHE_NAME });
+        });
+      })
   );
+});
+
+self.addEventListener('message', event => {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  } else if (data.type === 'GET_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: APP_VERSION, cache: CACHE_NAME });
+  }
 });
 
 self.addEventListener('fetch', event => {
@@ -90,8 +119,13 @@ self.addEventListener('fetch', event => {
   }
 
   if (url.origin === self.location.origin) {
+    const isCodeOrDoc =
+      req.mode === 'navigate' ||
+      /\.(html|js|mjs|css|json)$/i.test(url.pathname) ||
+      url.pathname.endsWith('/');
+
     event.respondWith(
-      fetch(req)
+      fetch(req, isCodeOrDoc ? { cache: 'no-cache' } : undefined)
         .then(res => {
           if (res && res.ok) {
             const copy = res.clone();
@@ -99,7 +133,17 @@ self.addEventListener('fetch', event => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then(cached => cached || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+        .catch(() =>
+          caches.match(req).then(cached => {
+            if (cached) return cached;
+            if (req.mode === 'navigate') {
+              if (url.pathname.endsWith('/store.html')) return caches.match('./store.html');
+              if (url.pathname.endsWith('/card.html')) return caches.match('./card.html');
+              return caches.match('./index.html');
+            }
+            return undefined;
+          })
+        )
     );
   }
 });

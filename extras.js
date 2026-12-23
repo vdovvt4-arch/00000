@@ -309,14 +309,140 @@
     document.body.appendChild(modal);
   }
 
-  // ---------- 4) نسخة الويب / الهاتف (PWA) ----------
+  // ---------- 4) نسخة الويب / الهاتف (PWA + التحديث الفوري الأنيق) ----------
+  function showPwaUpdateBanner(waitingWorker, reg) {
+    if (!waitingWorker) return;
+    let banner = $('pgPwaUpdateBanner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'pgPwaUpdateBanner';
+      banner.className = 'pg-pwa-update-banner';
+      banner.setAttribute('role', 'status');
+      banner.setAttribute('aria-live', 'polite');
+      document.body.appendChild(banner);
+    }
+
+    banner.classList.remove('hidden');
+    banner.innerHTML = `
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 text-base shrink-0 shadow-lg">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs sm:text-sm font-black text-white">تحديث جديد جاهز للموقع ⚡</h4>
+            <span class="rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 text-[10px] font-black text-emerald-300">جاهز للتفعيل</span>
+          </div>
+          <p class="text-[11px] text-zinc-300 mt-1 leading-5">تم تحميل أحدث نسخة من المنظومة في الخلفية. حدّث الآن لتفعيل المميزات وتحسينات السرعة فوراً.</p>
+          <div class="flex items-center gap-2 mt-2.5">
+            <button type="button" id="pgPwaApplyUpdateBtn" class="flex-1 gold-gradient rounded-xl py-2 px-3 text-xs font-black flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-rotate"></i>
+              <span>تحديث فوري الآن</span>
+            </button>
+            <button type="button" id="pgPwaDismissUpdateBtn" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 py-2 px-3 text-xs font-bold">
+              لاحقاً
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const applyBtn = $('pgPwaApplyUpdateBtn');
+    const dismissBtn = $('pgPwaDismissUpdateBtn');
+    if (applyBtn) {
+      applyBtn.onclick = () => {
+        applyBtn.disabled = true;
+        applyBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>جارٍ التحديث...</span>';
+        try { sessionStorage.setItem('pg_pwa_updated_toast', '1'); } catch { /* ignore */ }
+        const target = (reg && reg.waiting) || waitingWorker;
+        target.postMessage({ type: 'SKIP_WAITING' });
+        setTimeout(() => window.location.reload(), 1600);
+      };
+    }
+    if (dismissBtn) {
+      dismissBtn.onclick = () => banner.classList.add('hidden');
+    }
+  }
+
   function initPwa() {
     const isDesktopApp = Boolean(window.powerGymDesktop && window.powerGymDesktop.isDesktop);
     if (isDesktopApp || !/^https?:$/.test(location.protocol)) return;
 
+    try {
+      if (sessionStorage.getItem('pg_pwa_updated_toast') === '1') {
+        sessionStorage.removeItem('pg_pwa_updated_toast');
+        setTimeout(() => {
+          if (typeof showToast === 'function') {
+            showToast('تم تحديث المنظومة إلى أحدث نسخة بنجاح ✨', 'success');
+          }
+        }, 1100);
+      }
+    } catch { /* ignore */ }
+
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW register failed:', e));
+      let refreshingOnControllerChange = false;
+      const hadInitialController = Boolean(navigator.serviceWorker.controller);
+
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadInitialController || refreshingOnControllerChange) return;
+        refreshingOnControllerChange = true;
+        window.location.reload();
+      });
+
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+        .then(reg => {
+          const watchInstallingWorker = worker => {
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                showPwaUpdateBanner(reg.waiting || worker, reg);
+              }
+            });
+          };
+
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showPwaUpdateBanner(reg.waiting, reg);
+          }
+          if (reg.installing) {
+            watchInstallingWorker(reg.installing);
+          }
+
+          reg.addEventListener('updatefound', () => {
+            watchInstallingWorker(reg.installing);
+          });
+
+          window.pgCheckForAppUpdate = async function (manualFeedback = false) {
+            try {
+              await reg.update();
+              if (reg.waiting && navigator.serviceWorker.controller) {
+                showPwaUpdateBanner(reg.waiting, reg);
+                return true;
+              }
+              if (manualFeedback && typeof showToast === 'function') {
+                showToast('أنت تعمل على أحدث إصدار من المنظومة ✓', 'success');
+              }
+              return false;
+            } catch {
+              if (manualFeedback && typeof showToast === 'function') {
+                showToast('تعذر التحقق من التحديثات حالياً — تأكد من الاتصال بالإنترنت', 'warning');
+              }
+              return false;
+            }
+          };
+
+          // فحص تلقائي للتحديثات عند الفتح وعند العودة للتطبيق على الموبايل وكل 5 دقائق
+          setTimeout(() => reg.update().catch(() => {}), 3000);
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+          });
+          window.addEventListener('online', () => reg.update().catch(() => {}));
+          setInterval(() => {
+            if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+          }, 5 * 60 * 1000);
+        })
+        .catch(e => console.warn('SW register failed:', e));
     }
+
     // طلب تخزين دائم حتى لا يمسح المتصفح بيانات القاعة عند امتلاء المساحة
     if (navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().catch(() => {});
@@ -600,8 +726,8 @@
         <i class="fa-solid fa-user-plus"></i>
         <span>+ مشترك</span>
       </button>
-      <button type="button" id="mnav-insights" class="mnav-btn" onclick="closeAllModalsForMobileNav(); pgSwitchWorkspace?.('all'); setMobileNavActive('mnav-insights');">
-        <i class="fa-solid fa-chart-pie"></i>
+      <button type="button" id="mnav-insights" class="mnav-btn" onclick="closeAllModalsForMobileNav(); openFinanceModal('treasury'); setMobileNavActive('mnav-insights');">
+        <i class="fa-solid fa-sack-dollar"></i>
         <span>المالية</span>
       </button>
       <button type="button" id="mnav-menu" class="mnav-btn" onclick="toggleMobileMenu();">

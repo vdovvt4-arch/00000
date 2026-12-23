@@ -175,15 +175,29 @@
 
     if (typeof financeLedger !== 'undefined') {
       financeLedger.transactions = Array.isArray(financeLedger.transactions) ? financeLedger.transactions : [];
+      const saleTxId = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
       financeLedger.transactions.unshift({
-        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        id: saleTxId,
         type: 'income',
+        method: 'cash',
         amount: total,
         title: `${sourceLabel || 'مبيعات مخزن'}: ${item.name} × ${q}`,
         description: `${sourceLabel || 'مبيعات مخزن'}: ${item.name} × ${q}`,
         date: today(),
         createdAt: new Date().toISOString()
       });
+      if (costTotal > 0) {
+        financeLedger.transactions.unshift({
+          id: 'tx_cost_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'expense',
+          method: 'cash',
+          amount: costTotal,
+          title: `تكلفة بضاعة مباعة: ${item.name} × ${q}`,
+          description: `تكلفة بضاعة مباعة: ${item.name} × ${q}`,
+          date: today(),
+          createdAt: new Date().toISOString()
+        });
+      }
       if (typeof saveFinanceLedgerToStorage === 'function') saveFinanceLedgerToStorage();
     }
     return { sale: s, remainingQty: item.qty };
@@ -412,12 +426,78 @@
   window.pgDeleteTrainer = i => { if (!confirm('حذف بيانات المدرب؟')) return; trainers.splice(i, 1); write(KEYS.trainers, trainers); pgOpenTrainers(); };
 
   window.pgDailyClose = () => {
-    const tx = (typeof financeLedger !== 'undefined' ? (financeLedger.transactions || []) : []).filter(t => (t.date || String(t.createdAt || '').slice(0, 10)) === today());
-    const inc = tx.filter(t => t.type !== 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-    const exp = tx.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-    const sold = sales.filter(s => s.date === today()).reduce((s, x) => s + x.total, 0);
+    closes = read(KEYS.closes);
+    const fin = typeof calculateFinancialMetrics === 'function' ? calculateFinancialMetrics() : null;
+    const todayStats = fin ? fin.today : { newSubs: 0, renewals: 0, debtCollections: 0, txIncome: 0, txExpense: 0, grossIncome: 0, netFlow: 0, cashNetFlow: 0 };
+    const expectedDrawerCash = fin ? fin.wallets.cash : todayStats.netFlow;
     const closed = closes.some(c => c.date === today());
-    modal('إغلاق الصندوق اليومي', `<div class="grid md:grid-cols-3 gap-3"><div class="rounded-xl bg-zinc-900 p-4"><p class="text-xs text-zinc-400">إيرادات مسجلة</p><b class="text-xl text-emerald-400">${money(inc)}</b></div><div class="rounded-xl bg-zinc-900 p-4"><p class="text-xs text-zinc-400">مصاريف مسجلة</p><b class="text-xl text-rose-400">${money(exp)}</b></div><div class="rounded-xl bg-zinc-900 p-4"><p class="text-xs text-zinc-400">صافي الحركات</p><b class="text-xl text-amber-300">${money(inc - exp)}</b></div></div><p class="mt-3 text-xs text-zinc-400">مبيعات المخزن اليوم: ${money(sold)}</p><label class="block mt-4 text-sm">مبلغ النقد الفعلي<input id="pgActualCash" type="number" min="0" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-white"/></label><label class="block mt-3 text-sm">ملاحظات<textarea id="pgCloseNotes" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-white" rows="2"></textarea></label><button onclick="pgSaveDailyClose(${inc - exp})" class="mt-3 rounded-xl bg-emerald-600 px-5 py-3 font-black text-white" ${closed ? 'disabled' : ''}>${closed ? 'تم إغلاق اليوم مسبقاً' : 'حفظ إغلاق اليوم'}</button>`);
+    const recentCloses = closes.slice(0, 6);
+
+    modal('إغلاق الصندوق اليومي وجرد النقد 💵', `
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-3">
+        <div class="rounded-2xl bg-zinc-900 border border-zinc-800 p-3.5">
+          <p class="text-[11px] text-zinc-400 font-bold">اشتراكات وتجديدات اليوم</p>
+          <b class="text-base sm:text-lg text-emerald-400 font-black mt-1 block">${money(todayStats.newSubs + todayStats.renewals)}</b>
+        </div>
+        <div class="rounded-2xl bg-zinc-900 border border-zinc-800 p-3.5">
+          <p class="text-[11px] text-zinc-400 font-bold">تحصيل ديون + مبيعات</p>
+          <b class="text-base sm:text-lg text-sky-300 font-black mt-1 block">${money(todayStats.debtCollections + todayStats.txIncome)}</b>
+        </div>
+        <div class="rounded-2xl bg-zinc-900 border border-zinc-800 p-3.5">
+          <p class="text-[11px] text-zinc-400 font-bold">مصاريف اليوم</p>
+          <b class="text-base sm:text-lg text-rose-400 font-black mt-1 block">-${money(todayStats.txExpense)}</b>
+        </div>
+        <div class="rounded-2xl bg-amber-500/10 border border-amber-500/35 p-3.5">
+          <p class="text-[11px] text-amber-300 font-bold">الكاش المتوقع في الدرج</p>
+          <b class="text-base sm:text-lg text-amber-300 font-black mt-1 block">${money(expectedDrawerCash)}</b>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-zinc-300 font-bold">صافي كاش اليوم: <b class="text-emerald-400">${money(todayStats.cashNetFlow)}</b></span>
+          <button type="button" onclick="pgCloseAdvanced(); openFinanceModal('treasury');" class="text-amber-300 hover:underline font-black">
+            <i class="fa-solid fa-sack-dollar ml-1"></i> فتح مالية القاعة ←
+          </button>
+        </div>
+        <label class="block text-xs font-bold text-zinc-200">
+          المبلغ النقدي الفعلي الموجود في درج الصندوق الآن (د.ع)
+          <input id="pgActualCash" type="number" min="0" step="250" value="${Math.max(0, Math.round(expectedDrawerCash))}" class="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-white font-black text-base"/>
+        </label>
+        <label class="block text-xs font-bold text-zinc-300">
+          ملاحظات الجرد / اسم المستلم للشفت
+          <textarea id="pgCloseNotes" placeholder="مثال: جرد الشفت المسائي — مطابق بدون فرق..." class="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-white text-xs" rows="2"></textarea>
+        </label>
+        <button onclick="pgSaveDailyClose(${Math.round(expectedDrawerCash)})" class="w-full sm:w-auto rounded-xl ${closed ? 'bg-zinc-800 text-zinc-400' : 'gold-gradient'} px-6 py-3 text-xs sm:text-sm font-black" ${closed ? 'disabled' : ''}>
+          ${closed ? 'تم إغلاق صندوق اليوم مسبقاً ✓' : 'اعتماد وحفظ إغلاق الصندوق اليومي ✓'}
+        </button>
+      </div>
+
+      ${recentCloses.length ? `
+        <div class="mt-4 space-y-2">
+          <h3 class="text-xs font-black text-zinc-300">آخر عمليات إغلاق الصندوق</h3>
+          <div class="space-y-1.5 max-h-40 overflow-y-auto text-xs">
+            ${recentCloses.map(c => {
+              const diff = Number(c.difference) || 0;
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-zinc-900/85 border border-zinc-800 px-3 py-2">
+                  <div>
+                    <b class="text-white" dir="ltr">${safe(c.date)}</b>
+                    <span class="text-zinc-400 text-[11px] mr-1.5">${safe(c.notes || '')}</span>
+                  </div>
+                  <div class="flex items-center gap-2 font-black">
+                    <span class="text-emerald-400">فعلي: ${money(c.actual)}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] ${diff === 0 ? 'bg-emerald-500/15 text-emerald-300' : diff > 0 ? 'bg-sky-500/15 text-sky-300' : 'bg-rose-500/15 text-rose-300'}">
+                      ${diff === 0 ? 'مطابق ✓' : (diff > 0 ? '+' + money(diff) : money(diff))}
+                    </span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `);
   };
 
   window.pgSaveDailyClose = net => {

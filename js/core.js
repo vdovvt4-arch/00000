@@ -656,6 +656,10 @@ function checkSecurityLockOnStartup() {
 }
 
 function lockSystemNow() {
+  if (typeof window.pgLockStudioSession === 'function') {
+    window.pgLockStudioSession();
+    return;
+  }
   const savedHash = localStorage.getItem(STORAGE_KEYS.PIN_HASH);
   if (!savedHash) {
     showToast('قم بتعيين رمز حماية (PIN) من الإعدادات أولاً لتفعيل قفل الشاشة 🔒', 'info');

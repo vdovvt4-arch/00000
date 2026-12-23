@@ -496,6 +496,7 @@
       el.innerHTML = dirtyCount > 0
         ? `<i class="fa-solid fa-cloud-arrow-up text-amber-400"></i><span>بانتظار الحفظ (${dirtyCount})</span>`
         : '<i class="fa-solid fa-database text-emerald-400"></i><span>متزامن مع PostgreSQL</span>';
+      window.dispatchEvent(new CustomEvent('pg-cloud-sync-ok'));
     }
   }
 
@@ -594,10 +595,12 @@
   };
 
   window.pgSwitchRoleQuick = function () {
-    if (window.pgAuth?.isManager()) {
+    if (typeof window.pgOpenSecurityRoleModal === 'function') {
+      window.pgOpenSecurityRoleModal();
+    } else if (window.pgAuth?.isManager()) {
       window.openCloudSyncModal();
     } else {
-      showToast?.('أنت مسجّل كمشرف؛ لتبديل الصلاحية سجّل الخروج وادخل بحساب المدير.', 'info');
+      showToast?.('أنت مسجّل كمشرف؛ لتبديل الصلاحية ادخل برمز الكابتن المدير.', 'info');
     }
   };
 

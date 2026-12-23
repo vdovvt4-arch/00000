@@ -489,6 +489,8 @@ function openAddModal() {
   document.getElementById('durationMonths').value = '1';
   document.getElementById('paidAmount').value = gymProfile.defaultPrices?.['1'] || 25000;
   document.getElementById('debtAmount').value = '0';
+  const pwEl = document.getElementById('playerPaymentWallet');
+  if (pwEl) pwEl.value = 'cash';
   document.getElementById('playerChatIdInput').value = '';
   document.getElementById('sendActivationOnSave').checked = true;
   handlePhoneInputLookup('');
@@ -514,6 +516,10 @@ function openEditModal(playerId) {
   document.getElementById('endDate').value = player.endDate;
   document.getElementById('paidAmount').value = player.paidAmount ?? 25000;
   document.getElementById('debtAmount').value = player.debtAmount ?? 0;
+  const editPwEl = document.getElementById('playerPaymentWallet');
+  if (editPwEl && typeof window.pgGetPaymentChannel === 'function') {
+    editPwEl.value = window.pgGetPaymentChannel(`init_${player.id}`, 'cash');
+  }
   document.getElementById('playerNotes').value = player.notes || '';
   document.getElementById('courseNotes').value = player.courseNotes || '';
   courseImagesDraft = Array.isArray(player.courseImages) ? player.courseImages.slice(0, 5) : [];
@@ -600,6 +606,10 @@ async function savePlayer(event) {
         });
 
         players[index] = updatedPlayer;
+        const editWallet = document.getElementById('playerPaymentWallet')?.value || 'cash';
+        if (typeof window.pgSetPaymentChannel === 'function') {
+          window.pgSetPaymentChannel(`init_${updatedPlayer.id}`, editWallet);
+        }
         if (!savePlayersToStorage()) {
           players = previousPlayers;
           renderPlayers();
@@ -635,6 +645,10 @@ async function savePlayer(event) {
       });
 
       players.unshift(newPlayer);
+      const newWallet = document.getElementById('playerPaymentWallet')?.value || 'cash';
+      if (typeof window.pgSetPaymentChannel === 'function') {
+        window.pgSetPaymentChannel(`init_${newPlayer.id}`, newWallet);
+      }
       if (!savePlayersToStorage()) {
         players = previousPlayers;
         renderPlayers();
@@ -723,6 +737,8 @@ function openRenewModal(playerId) {
   document.getElementById('renewDurationMonths').value = dur;
   document.getElementById('renewPaidAmount').value = gymProfile.defaultPrices?.[dur] || player.paidAmount || 25000;
   document.getElementById('renewDebtAmount').value = 0;
+  const rwEl = document.getElementById('renewPaymentWallet');
+  if (rwEl) rwEl.value = 'cash';
   calculateRenewEndDate();
 
   document.getElementById('renewModal').classList.remove('hidden');
@@ -750,6 +766,7 @@ async function confirmRenewSubscription() {
   const endDate = document.getElementById('renewEndDate').value;
   const paidAmount = Math.max(0, Number(document.getElementById('renewPaidAmount').value) || 0);
   const debtAmount = Math.max(0, Number(document.getElementById('renewDebtAmount').value) || 0);
+  const renewWallet = document.getElementById('renewPaymentWallet')?.value || 'cash';
 
   const idx = players.findIndex(p => p.id === playerId);
   if (idx === -1) return;
@@ -763,17 +780,22 @@ async function confirmRenewSubscription() {
   players[idx].lastReminderDate = '';
   players[idx].updatedAt = new Date().toISOString();
 
+  const renId = `ren_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   financeLedger.renewals = Array.isArray(financeLedger.renewals) ? financeLedger.renewals : [];
   financeLedger.renewals.unshift({
-    id: `ren_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: renId,
     playerId,
     playerName: players[idx].name,
     startDate,
     endDate,
     durationMonths,
     paidAmount,
+    method: renewWallet,
     date: getTodayDateString()
   });
+  if (typeof window.pgSetPaymentChannel === 'function') {
+    window.pgSetPaymentChannel(renId, renewWallet);
+  }
   saveFinanceLedgerToStorage();
 
   savePlayersToStorage();
@@ -788,9 +810,81 @@ async function confirmRenewSubscription() {
   }
 }
 
+let currentIdCardPlayerId = '';
+
+function computeMemberPortalKey(player) {
+  const raw = `${player.id || ''}:${(player.code || '').toUpperCase()}:pg_card_v1`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch + (i & 0xff);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0'));
+}
+
+window.getMemberDigitalPortalUrl = function (playerOrId) {
+  const player = typeof playerOrId === 'object' && playerOrId
+    ? playerOrId
+    : players.find(p => String(p.id) === String(playerOrId));
+  if (!player) return '';
+  const url = new URL('card.html', window.location.href);
+  const gymId = (window.pgAuth && typeof window.pgAuth.getGymId === 'function' && window.pgAuth.getGymId()) || 'powergym-main';
+  if (gymId && gymId !== 'powergym-main') url.searchParams.set('g', gymId);
+  url.searchParams.set('c', player.code || '');
+  url.searchParams.set('k', computeMemberPortalKey(player));
+  return url.toString();
+};
+
+window.openMemberDigitalPortal = function (playerId) {
+  const link = window.getMemberDigitalPortalUrl(playerId);
+  if (!link) return;
+  window.open(link, '_blank', 'noopener');
+};
+
+window.copyMemberDigitalPortalLink = async function (playerId) {
+  const link = window.getMemberDigitalPortalUrl(playerId);
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    showToast('تم نسخ رابط بطاقة اللاعب الرقمية بنجاح 🪪', 'success');
+  } catch {
+    prompt('انسخ رابط بطاقة اللاعب الرقمية:', link);
+  }
+};
+
+window.sendMemberDigitalPortalWhatsApp = function (playerId) {
+  const player = players.find(p => String(p.id) === String(playerId));
+  if (!player) return;
+  const link = window.getMemberDigitalPortalUrl(player);
+  const intlPhone = formatIraqiPhone(player.phone);
+  if (!/^9647\d{9}$/.test(intlPhone)) {
+    showToast('رقم هاتف اللاعب غير صالح لإرسال واتساب؛ تم نسخ الرابط بدلاً من ذلك.', 'warning');
+    window.copyMemberDigitalPortalLink(player.id);
+    return;
+  }
+  const msg = [
+    `السلام عليكم كابتن ${player.name} 💪`,
+    `هذه بطاقة عضويتك الرقمية وبوابتك الخاصة في *${gymProfile.gymName}*:`,
+    link,
+    `🪪 الكود: ${player.code || '-'}`,
+    `يمكنك من الرابط عرض باركود الدخول السريع، متابعة أيام اشتراكك وحضورك، ومعرفة حالة الازدحام المباشرة في القاعة.`
+  ].join('\n');
+  openWhatsAppLink(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`);
+  showToast(`فُتح واتساب لإرسال البطاقة الرقمية إلى "${player.name}" ✅`, 'success');
+};
+
+window.openCurrentCardMemberPortal = () => window.openMemberDigitalPortal(currentIdCardPlayerId);
+window.copyCurrentCardMemberPortal = () => window.copyMemberDigitalPortalLink(currentIdCardPlayerId);
+window.sendCurrentCardMemberPortalWhatsApp = () => window.sendMemberDigitalPortalWhatsApp(currentIdCardPlayerId);
+
 function openIdCardModal(playerId) {
   const player = players.find(p => p.id === playerId);
   if (!player) return;
+  currentIdCardPlayerId = player.id;
 
   document.getElementById('cardAvatar').src = sanitizePhotoSource(player.photo);
   document.getElementById('cardName').textContent = player.name;
@@ -937,13 +1031,12 @@ function setFilter(filterType) {
   filters.forEach(flt => {
     const btn = document.getElementById(`flt-${flt}`);
     if (!btn) return;
-    if (flt === filterType) {
-      btn.className = 'filter-btn pg-filter-pill is-active';
-    } else {
-      btn.className = 'filter-btn pg-filter-pill';
-    }
+    btn.classList.toggle('is-active', flt === filterType);
   });
-  renderPlayers();
+  document.querySelectorAll('[data-stat-filter]').forEach(tile => {
+    tile.classList.toggle('is-selected', tile.getAttribute('data-stat-filter') === filterType);
+  });
+  renderPlayers({ resetLimit: true });
 }
 
 function setViewMode(mode) {
@@ -965,7 +1058,7 @@ function setViewMode(mode) {
   if (grid) grid.classList.toggle('hidden', mode !== 'cards');
   if (compactList) compactList.classList.toggle('hidden', mode !== 'compact');
   if (tableContainer) tableContainer.classList.toggle('hidden', mode !== 'table');
-  renderPlayers();
+  renderPlayers({ skipGlobalStats: true, resetLimit: true });
 }
 
 function updateDashboardStats() {
@@ -997,10 +1090,17 @@ function updateDashboardStats() {
   setTxt('heroTodayAttendance', checkedInToday);
   setTxt('heroTodayDate', `${getArabicDayName(today)} · ${today}`);
 
+  const fmtNum = v => (typeof window.pgFormatMoney === 'function' && window.pgIsMoneyMasked?.()) ? '••••••' : v.toLocaleString('en-US');
   const revEl = document.getElementById('statRevenue');
-  if (revEl) revEl.innerHTML = `${fin.netProfit.toLocaleString('en-US')} <span class="text-[10px]">د.ع</span>`;
+  if (revEl) revEl.innerHTML = `${fmtNum(fin.netProfit)} <span class="text-[10px]">د.ع</span>`;
   const debtEl = document.getElementById('statDebt');
-  if (debtEl) debtEl.innerHTML = `${fin.totalDebt.toLocaleString('en-US')} <span class="text-[10px]">د.ع</span>`;
+  if (debtEl) debtEl.innerHTML = `${fmtNum(fin.totalDebt)} <span class="text-[10px]">د.ع</span>`;
+  const maskIcon = document.querySelector('#pgMoneyPrivacyBtn i');
+  if (maskIcon) {
+    maskIcon.className = (typeof window.pgIsMoneyMasked === 'function' && window.pgIsMoneyMasked())
+      ? 'fa-solid fa-eye-slash text-xs sm:text-sm text-amber-400'
+      : 'fa-solid fa-eye text-xs sm:text-sm';
+  }
 
   renderAnalyticsStrip(active, soon, expired, frozenSet.size);
 }
@@ -1201,9 +1301,323 @@ function subscriptionProgressPct(player) {
   return Math.round(Math.min(100, Math.max(0, (used / total) * 100)));
 }
 
-function renderPlayers() {
-  updateDashboardStats();
-  renderDailyFollowUp();
+// ---------- Smart Progressive Rendering & Fast Search (200-1000+ Members) ----------
+let lastFilteredPlayers = [];
+let lastFrozenSetSnapshot = new Set();
+let renderedPlayersCount = 0;
+let playersRenderLimit = 0;
+let playersSearchDebounceId = null;
+let playersIntersectionObserver = null;
+
+function getPlayersBatchSize() {
+  return window.innerWidth < 768 ? 24 : 36;
+}
+
+window.pgGetFilteredPlayers = function () {
+  return lastFilteredPlayers.slice();
+};
+
+window.debouncedRenderPlayers = function () {
+  const q = (document.getElementById('searchInput')?.value || '').trim();
+  const clearBtn = document.getElementById('clearSearchBtn');
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !q);
+    clearBtn.classList.toggle('inline-flex', Boolean(q));
+  }
+  if (playersSearchDebounceId) clearTimeout(playersSearchDebounceId);
+  playersSearchDebounceId = setTimeout(() => {
+    playersSearchDebounceId = null;
+    renderPlayers({ skipGlobalStats: true, resetLimit: true });
+  }, 110);
+};
+
+window.clearPlayerSearch = function () {
+  if (playersSearchDebounceId) {
+    clearTimeout(playersSearchDebounceId);
+    playersSearchDebounceId = null;
+  }
+  const inp = document.getElementById('searchInput');
+  if (inp) inp.value = '';
+  renderPlayers({ skipGlobalStats: true, resetLimit: true });
+};
+
+function buildPlayerCardHtml(player, frozenSet, today) {
+  const safeId = sanitizeId(player.id);
+  const sub = getSubscriptionStatus(player.endDate);
+  const isFrozen = frozenSet.has(String(player.id));
+  const avatarSrc = sanitizePhotoSource(player.photo);
+  const hasDebt = Number(player.debtAmount) > 0;
+  const checkedInToday = player.lastCheckIn === today;
+  const endDayName = getArabicDayName(player.endDate);
+  const cardStatus = isFrozen ? 'frozen' : sub.status;
+  const pct = subscriptionProgressPct(player);
+  const masked = typeof window.pgIsMoneyMasked === 'function' && window.pgIsMoneyMasked();
+  const fmtVal = n => masked ? '••••• د.ع' : `${Number(n || 0).toLocaleString('en-US')} د.ع`;
+  const shortPlan = String(player.planType || 'حديد عام').replace(/\s*\(.*?\)\s*/g, '').trim() || 'حديد عام';
+  const dotCls = isFrozen ? 'pg-dot--sky' : sub.status === 'active' ? 'pg-dot--emerald' : sub.status === 'soon' ? 'pg-dot--amber' : 'pg-dot--rose';
+
+  return `
+    <article class="pg-player-card pg-status-${cardStatus}" data-player-id="${safeId}">
+      <!-- الهوية والحالة في ترويسة واحدة أنيقة -->
+      <div class="pg-player-card__top">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="pg-code-chip" dir="ltr">${escapeHtml(player.code || 'PG')}</span>
+          <span class="pg-plan-chip truncate"><i class="fa-solid ${planIconClass(player.planType)} text-[10px]"></i>${escapeHtml(shortPlan)}</span>
+        </div>
+        <span class="${isFrozen ? 'pg-badge pg-badge--frozen' : sub.badgeClass}">
+          <span class="pg-dot ${dotCls}"></span>
+          <span>${isFrozen ? 'مجمّد' : escapeHtml(sub.label)}</span>
+        </span>
+      </div>
+
+      <!-- بيانات اللاعب والصورة -->
+      <div class="pg-player-card__identity cursor-pointer group" onclick="openPlayerProfileModal('${safeId}')" title="اضغط لفتح ملف اللاعب الكامل">
+        <div class="relative shrink-0">
+          ${avatarSrc === DEFAULT_AVATAR
+            ? initialsAvatarHtml(player.name, 'pg-avatar--sm')
+            : `<img src="${avatarSrc}" alt="${escapeHtml(player.name)}" loading="lazy" decoding="async" class="w-12 h-12 rounded-2xl object-cover ring-1 ring-white/15 group-hover:ring-amber-400/60 transition">`}
+          ${checkedInToday ? `<span title="حاضر اليوم" class="w-4 h-4 rounded-full bg-emerald-500 text-zinc-950 text-[9px] flex items-center justify-center absolute -bottom-1 -left-1 ring-2 ring-[#111118] shadow"><i class="fa-solid fa-check"></i></span>` : ''}
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="text-[15px] font-extrabold text-white group-hover:text-amber-300 transition truncate leading-snug">${escapeHtml(player.name)}</h3>
+          <div class="flex items-center gap-2 mt-1 text-[11px] text-zinc-400" onclick="event.stopPropagation()">
+            <a href="tel:${escapeHtml(player.phone)}" class="hover:text-white font-semibold tracking-wide" dir="ltr">${escapeHtml(player.phone)}</a>
+            <span class="text-zinc-700">•</span>
+            <span class="text-zinc-400 font-semibold" title="عدد التمارين"><i class="fa-solid fa-fire text-amber-400/80 text-[10px] ml-0.5"></i>${Number(player.attendanceCount || 0)}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- شريط الاشتراك والمالية المرتب -->
+      <div class="pg-card-meta-box">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="block text-[10px] font-semibold text-zinc-500">الانتهاء · ${escapeHtml(endDayName)}</span>
+            <span class="font-extrabold ${sub.status === 'expired' ? 'text-rose-400' : 'text-zinc-100'} mt-0.5 block" dir="ltr">${escapeHtml(player.endDate)}</span>
+          </div>
+          <div onclick="openFinanceModal('debts')" class="cursor-pointer text-left">
+            <span class="block text-[10px] font-semibold ${hasDebt ? 'text-rose-400/85' : 'text-zinc-500'}">${hasDebt ? 'متبقي بذمته' : 'المدفوع'}</span>
+            ${hasDebt
+              ? `<span class="font-extrabold text-rose-400 mt-0.5 block">${fmtVal(player.debtAmount)}</span>`
+              : `<span class="font-extrabold text-emerald-400 mt-0.5 block">${fmtVal(player.paidAmount)}</span>`}
+          </div>
+        </div>
+        <div class="pg-progress pg-progress--${sub.status} mt-2"><span style="--p:${pct}%"></span></div>
+      </div>
+
+      <!-- أزرار الإجراءات المتجانسة والهادئة -->
+      <div class="pg-card-actions-row">
+        <button type="button" onclick="checkInPlayerToday('${safeId}')" class="pg-act-btn ${checkedInToday ? 'pg-act-btn--checked' : 'pg-act-btn--checkin'}" title="تسجيل حضور اليوم">
+          <i class="fa-solid fa-check"></i>
+          <span>${checkedInToday ? 'حاضر' : 'حضور'}</span>
+        </button>
+        <button type="button" onclick="openRenewModal('${safeId}')" class="pg-act-btn pg-act-btn--renew" title="تجديد الاشتراك">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span>تجديد</span>
+        </button>
+        <button type="button" onclick="sendSubscriptionAlertById('${safeId}')" class="pg-act-btn pg-act-btn--icon hover:!text-emerald-400 hover:!border-emerald-500/35" title="مراسلة واتساب">
+          <i class="fa-brands fa-whatsapp text-sm"></i>
+        </button>
+        <button type="button" onclick="openPlayerProfileModal('${safeId}')" class="pg-act-btn pg-act-btn--icon hover:!text-amber-300 hover:!border-amber-400/35" title="تفاصيل البطاقة والكورس والتعديل">
+          <i class="fa-solid fa-ellipsis text-sm"></i>
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+function buildPlayerCompactHtml(player, frozenSet, today) {
+  const safeId = sanitizeId(player.id);
+  const sub = getSubscriptionStatus(player.endDate);
+  const isFrozen = frozenSet.has(String(player.id));
+  const avatarSrc = sanitizePhotoSource(player.photo);
+  const checkedInToday = player.lastCheckIn === today;
+  const cardStatus = isFrozen ? 'frozen' : sub.status;
+  return `
+    <div class="pg-player-compact pg-status-${cardStatus}" data-player-id="${safeId}">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="openPlayerProfileModal('${safeId}')">
+        ${avatarSrc === DEFAULT_AVATAR
+          ? initialsAvatarHtml(player.name, 'pg-avatar--sm')
+          : `<img src="${avatarSrc}" alt="" loading="lazy" decoding="async" class="w-11 h-11 rounded-xl object-cover border border-amber-400/35 shrink-0">`}
+        <div class="min-w-0">
+          <p class="text-xs sm:text-sm font-black text-white truncate">${escapeHtml(player.name)}</p>
+          <p class="text-[10px] text-zinc-400 truncate">
+            <span class="text-amber-300 font-bold" dir="ltr">${escapeHtml(player.code || '')}</span> · ${isFrozen ? '❄️ مجمّد' : escapeHtml(sub.label)}
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="checkInPlayerToday('${safeId}')" class="pg-card-icon ${checkedInToday ? 'is-checked' : ''}" title="حضور اليوم"><i class="fa-solid fa-calendar-check"></i></button>
+        <button type="button" onclick="openRenewModal('${safeId}')" class="pg-card-icon" title="تجديد"><i class="fa-solid fa-arrows-rotate text-amber-300"></i></button>
+        <button type="button" onclick="sendSubscriptionAlertById('${safeId}')" class="pg-card-icon" title="واتساب"><i class="fa-brands fa-whatsapp text-emerald-400"></i></button>
+      </div>
+    </div>
+  `;
+}
+
+function buildPlayerTableRowHtml(player, frozenSet) {
+  const safeId = sanitizeId(player.id);
+  const sub = getSubscriptionStatus(player.endDate);
+  const isFrozen = frozenSet.has(String(player.id));
+  const avatarSrc = sanitizePhotoSource(player.photo);
+
+  return `
+    <tr class="hover:bg-slate-900/60 transition" data-player-id="${safeId}">
+      <td class="p-3">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="openPlayerProfileModal('${safeId}')">
+          <img src="${avatarSrc}" loading="lazy" decoding="async" class="w-10 h-10 rounded-xl object-cover border border-cyan-500/40">
+          <div>
+            <div class="font-black text-white hover:text-amber-300">${escapeHtml(player.name)}</div>
+            <div class="text-[11px] text-slate-400">${Number(player.age)} سنة · حضور ${Number(player.attendanceCount || 0)}</div>
+          </div>
+        </div>
+      </td>
+      <td class="p-3">
+        <span class="text-[11px] font-bold text-cyan-400 block" dir="ltr">${escapeHtml(player.code || 'PG')}</span>
+        <span class="text-[11px] text-slate-400">${escapeHtml(player.planType || 'حديد عام')}</span>
+      </td>
+      <td class="p-3 font-bold text-slate-200" dir="ltr">${escapeHtml(player.phone)}</td>
+      <td class="p-3">
+        <div class="text-slate-300">من: ${escapeHtml(player.startDate)} (${Number(player.durationMonths) === 0.5 ? 'نصف شهر' : Number(player.durationMonths) + ' شهر'})</div>
+        <div class="font-bold text-amber-400">ينتهي: ${escapeHtml(player.endDate)}</div>
+      </td>
+      <td class="p-3">
+        <div class="text-emerald-400 font-bold">${Number(player.paidAmount || 0).toLocaleString('en-US')} د.ع</div>
+        ${Number(player.debtAmount) > 0 ? `<div class="text-rose-400 text-[11px] font-black">دين: ${Number(player.debtAmount).toLocaleString('en-US')}</div>` : ''}
+      </td>
+      <td class="p-3">
+        <span class="${isFrozen ? 'pg-badge pg-badge--frozen' : sub.badgeClass}">${isFrozen ? '❄️ مجمّد' : escapeHtml(sub.label)}</span>
+      </td>
+      <td class="p-3">
+        <div class="flex items-center justify-center gap-1.5">
+          <button type="button" onclick="openPlayerProfileModal('${safeId}')" class="bg-amber-500/20 text-amber-300 p-2 rounded-lg" title="الملف الشامل"><i class="fa-solid fa-address-card"></i></button>
+          <button onclick="sendSubscriptionAlertById('${safeId}')" class="bg-emerald-600 text-white p-2 rounded-lg" title="إشعار واتساب"><i class="fa-brands fa-whatsapp"></i></button>
+          <button type="button" onclick="openRenewModal('${safeId}')" class="bg-cyan-500/20 text-cyan-300 p-2 rounded-lg" title="تجديد"><i class="fa-solid fa-arrows-rotate"></i></button>
+          <button type="button" onclick="openIdCardModal('${safeId}')" class="bg-purple-500/20 text-purple-300 p-2 rounded-lg" title="بطاقة العضوية"><i class="fa-solid fa-id-card"></i></button>
+          <button type="button" onclick="openPlayerCourseModal('${safeId}')" class="bg-blue-500/20 text-blue-300 p-2 rounded-lg" title="ملف الكورس"><i class="fa-solid fa-notes-medical"></i></button>
+          <button type="button" onclick="openEditModal('${safeId}')" class="bg-slate-800 text-slate-300 p-2 rounded-lg" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>
+          <button type="button" onclick="deletePlayer('${safeId}')" class="bg-rose-500/20 text-rose-400 p-2 rounded-lg" title="حذف"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function getActivePlayersContainer() {
+  if (currentViewMode === 'compact') return document.getElementById('playersCompactList');
+  if (currentViewMode === 'table') return document.getElementById('playersTableBody');
+  return document.getElementById('playersGrid');
+}
+
+function buildPlayersSliceHtml(slice, frozenSet, today) {
+  if (currentViewMode === 'compact') {
+    return slice.map(p => buildPlayerCompactHtml(p, frozenSet, today)).join('');
+  }
+  if (currentViewMode === 'table') {
+    return slice.map(p => buildPlayerTableRowHtml(p, frozenSet)).join('');
+  }
+  return slice.map(p => buildPlayerCardHtml(p, frozenSet, today)).join('');
+}
+
+function ensurePlayersLoadObserver() {
+  const wrap = document.getElementById('pgPlayersLoadMoreWrap');
+  if (!wrap || !('IntersectionObserver' in window)) return;
+  if (!playersIntersectionObserver) {
+    playersIntersectionObserver = new IntersectionObserver(entries => {
+      for (let i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting && renderedPlayersCount < lastFilteredPlayers.length) {
+          window.pgLoadMorePlayers(false);
+          break;
+        }
+      }
+    }, { rootMargin: '420px 0px' });
+  }
+  playersIntersectionObserver.disconnect();
+  if (renderedPlayersCount < lastFilteredPlayers.length) {
+    playersIntersectionObserver.observe(wrap);
+  }
+}
+
+function updatePlayersLoadMoreBar() {
+  const wrap = document.getElementById('pgPlayersLoadMoreWrap');
+  const countLabel = document.getElementById('playersCountLabel');
+  const totalFiltered = lastFilteredPlayers.length;
+
+  if (countLabel) {
+    countLabel.textContent = totalFiltered > renderedPlayersCount
+      ? `معروض ${renderedPlayersCount} من ${totalFiltered} مطابق (الإجمالي ${players.length})`
+      : `عرض ${totalFiltered} من ${players.length} مشترك`;
+  }
+
+  if (!wrap) return;
+  const remaining = totalFiltered - renderedPlayersCount;
+  if (remaining <= 0) {
+    wrap.classList.add('hidden');
+    wrap.innerHTML = '';
+    if (playersIntersectionObserver) playersIntersectionObserver.disconnect();
+    return;
+  }
+
+  const batch = Math.min(remaining, getPlayersBatchSize());
+  const pct = Math.max(6, Math.round((renderedPlayersCount / Math.max(1, totalFiltered)) * 100));
+  wrap.classList.remove('hidden');
+  wrap.innerHTML = `
+    <div class="flex items-center gap-3 min-w-0 flex-1">
+      <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0 text-xs">
+        <i class="fa-solid fa-bolt"></i>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+          <span class="text-zinc-300 truncate">تحميل تدريجي ذكي · معروض <b class="text-amber-300">${renderedPlayersCount}</b> من <b class="text-white">${totalFiltered}</b></span>
+          <span class="text-zinc-400 tabular-nums mr-2">${pct}%</span>
+        </div>
+        <div class="pg-progress"><span style="--p:${pct}%"></span></div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="pgLoadMorePlayers(false)" class="rounded-xl gold-gradient px-3.5 py-2 text-xs font-black">
+        عرض المزيد (+${batch})
+      </button>
+      ${remaining > batch ? `
+        <button type="button" onclick="pgLoadMorePlayers(true)" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 px-3 py-2 text-xs font-bold">
+          عرض الكل (${totalFiltered})
+        </button>
+      ` : ''}
+    </div>
+  `;
+  ensurePlayersLoadObserver();
+}
+
+window.pgLoadMorePlayers = function (loadAll = false) {
+  const total = lastFilteredPlayers.length;
+  if (renderedPlayersCount >= total) {
+    updatePlayersLoadMoreBar();
+    return;
+  }
+  const container = getActivePlayersContainer();
+  if (!container) return;
+
+  const step = loadAll ? total : getPlayersBatchSize();
+  const nextCount = Math.min(total, renderedPlayersCount + step);
+  const nextSlice = lastFilteredPlayers.slice(renderedPlayersCount, nextCount);
+  const today = getTodayDateString();
+
+  container.insertAdjacentHTML('beforeend', buildPlayersSliceHtml(nextSlice, lastFrozenSetSnapshot, today));
+  renderedPlayersCount = nextCount;
+  playersRenderLimit = Math.max(playersRenderLimit, renderedPlayersCount);
+
+  updatePlayersLoadMoreBar();
+  if (typeof window.pgDecorateBulkCheckboxes === 'function') {
+    window.pgDecorateBulkCheckboxes();
+  }
+};
+
+function renderPlayers(options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  if (!opts.skipGlobalStats) {
+    updateDashboardStats();
+    renderDailyFollowUp();
+  }
 
   const searchQuery = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
   const clearBtn = document.getElementById('clearSearchBtn');
@@ -1215,47 +1629,63 @@ function renderPlayers() {
   const planFilter = (document.getElementById('planFilterSelect')?.value) || 'all';
   const sortMode = (document.getElementById('sortSelect')?.value) || 'newest';
   const grid = document.getElementById('playersGrid');
+  const compactBox = document.getElementById('playersCompactList');
   const tableBody = document.getElementById('playersTableBody');
   if (!grid || !tableBody) return;
 
   const frozenSet = getFrozenPlayerIdSet();
+  lastFrozenSetSnapshot = frozenSet;
 
-  let filtered = players.filter(player => {
+  const filtered = [];
+  for (let i = 0; i < players.length; i++) {
+    const player = players[i];
+    if (planFilter !== 'all' && !String(player.planType || '').includes(planFilter)) continue;
+
+    if (searchQuery) {
+      const nameHit = String(player.name || '').toLowerCase().includes(searchQuery);
+      const phoneHit = !nameHit && String(player.phone || '').includes(searchQuery);
+      const codeHit = !nameHit && !phoneHit && Boolean(player.code && player.code.toLowerCase().includes(searchQuery));
+      if (!nameHit && !phoneHit && !codeHit) continue;
+    }
+
     const isFrozen = frozenSet.has(String(player.id));
-    const { status } = getSubscriptionStatus(player.endDate);
-    const matchesFilter =
-      currentFilter === 'all' ? true :
-      currentFilter === 'frozen' ? isFrozen :
-      currentFilter === 'followup' ? (!isFrozen && (status === 'soon' || status === 'expired')) :
-      currentFilter === 'debt' ? (Number(player.debtAmount) > 0) :
-      (!isFrozen && status === currentFilter);
+    if (currentFilter !== 'all') {
+      if (currentFilter === 'frozen') {
+        if (!isFrozen) continue;
+      } else if (currentFilter === 'debt') {
+        if (!(Number(player.debtAmount) > 0)) continue;
+      } else {
+        if (isFrozen) continue;
+        const { status } = getSubscriptionStatus(player.endDate);
+        if (currentFilter === 'followup') {
+          if (status !== 'soon' && status !== 'expired') continue;
+        } else if (status !== currentFilter) {
+          continue;
+        }
+      }
+    }
 
-    const matchesPlan = planFilter === 'all'
-      ? true
-      : String(player.planType || '').includes(planFilter);
-
-    const matchesSearch =
-      player.name.toLowerCase().includes(searchQuery) ||
-      player.phone.includes(searchQuery) ||
-      (player.code && player.code.toLowerCase().includes(searchQuery));
-
-    return matchesFilter && matchesPlan && matchesSearch;
-  });
-
-  filtered.sort((a, b) => {
-    if (sortMode === 'expiry_asc') return a.endDate.localeCompare(b.endDate);
-    if (sortMode === 'attendance_desc') return (Number(b.attendanceCount) || 0) - (Number(a.attendanceCount) || 0);
-    if (sortMode === 'name_asc') return a.name.localeCompare(b.name, 'ar');
-    if (sortMode === 'debt_desc') return (Number(b.debtAmount) || 0) - (Number(a.debtAmount) || 0);
-    return (b.createdAt || '').localeCompare(a.createdAt || '');
-  });
-
-  const countLabel = document.getElementById('playersCountLabel');
-  if (countLabel) {
-    countLabel.textContent = `عرض ${filtered.length} من ${players.length} مشترك`;
+    filtered.push(player);
   }
 
+  filtered.sort((a, b) => {
+    if (sortMode === 'expiry_asc') return String(a.endDate || '').localeCompare(String(b.endDate || ''));
+    if (sortMode === 'attendance_desc') return (Number(b.attendanceCount) || 0) - (Number(a.attendanceCount) || 0);
+    if (sortMode === 'name_asc') return String(a.name || '').localeCompare(String(b.name || ''), 'ar');
+    if (sortMode === 'debt_desc') return (Number(b.debtAmount) || 0) - (Number(a.debtAmount) || 0);
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+
+  lastFilteredPlayers = filtered;
+
+  // Clear inactive containers so hidden DOM doesn't bloat memory
+  if (currentViewMode !== 'cards') grid.innerHTML = '';
+  if (compactBox && currentViewMode !== 'compact') compactBox.innerHTML = '';
+  if (currentViewMode !== 'table') tableBody.innerHTML = '';
+
   if (filtered.length === 0) {
+    renderedPlayersCount = 0;
+    updatePlayersLoadMoreBar();
     const hasPlayers = players.length > 0;
     const emptyTitle = hasPlayers ? 'ما لقينا لاعبين مطابقين' : 'ابدأ بإضافة أول لاعب';
     const emptyDescription = hasPlayers
@@ -1264,7 +1694,7 @@ function renderPlayers() {
     const emptyAction = hasPlayers
       ? `<button type="button" onclick="document.getElementById('searchInput').value=''; if(document.getElementById('planFilterSelect')) document.getElementById('planFilterSelect').value='all'; setFilter('all');" class="gold-gradient mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>مسح البحث والفلاتر</button>`
       : `<button type="button" onclick="openAddModal()" class="gold-gradient mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>إضافة أول لاعب</button>`;
-    grid.innerHTML = `
+    const emptyCardHtml = `
       <div class="col-span-full card-bg rounded-3xl p-10 sm:p-12 text-center border border-dashed border-slate-700">
         <div class="w-16 h-16 rounded-2xl bg-slate-800/80 text-cyan-400 flex items-center justify-center text-3xl mx-auto mb-4">
           <i class="fa-solid ${hasPlayers ? 'fa-filter-circle-xmark' : 'fa-user-plus'}"></i>
@@ -1274,167 +1704,37 @@ function renderPlayers() {
         ${emptyAction}
       </div>
     `;
-    tableBody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400"><p class="font-bold">${emptyTitle}</p><p class="mt-1 text-xs">${emptyDescription}</p>${emptyAction}</td></tr>`;
+    if (currentViewMode === 'table') {
+      tableBody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400"><p class="font-bold">${emptyTitle}</p><p class="mt-1 text-xs">${emptyDescription}</p>${emptyAction}</td></tr>`;
+    } else if (currentViewMode === 'compact' && compactBox) {
+      compactBox.innerHTML = emptyCardHtml;
+    } else {
+      grid.innerHTML = emptyCardHtml;
+    }
+    if (!opts.skipGlobalStats && typeof window.pgRefreshMainStudio === 'function') {
+      window.pgRefreshMainStudio();
+    }
     return;
   }
 
-  grid.innerHTML = filtered.map(player => {
-    const safeId = sanitizeId(player.id);
-    const sub = getSubscriptionStatus(player.endDate);
-    const isFrozen = frozenSet.has(String(player.id));
-    const avatarSrc = sanitizePhotoSource(player.photo);
-    const hasDebt = Number(player.debtAmount) > 0;
-    const checkedInToday = player.lastCheckIn === getTodayDateString();
-    const endDayName = getArabicDayName(player.endDate);
-    const cardStatus = isFrozen ? 'frozen' : sub.status;
-
-    return `
-      <article class="pg-player-card pg-status-${cardStatus}">
-        <div class="pg-player-card__top">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-zinc-950 text-amber-300 border border-amber-400/25" dir="ltr">${escapeHtml(player.code || 'PG')}</span>
-            <span class="text-[10px] font-bold text-zinc-400 truncate max-w-[130px]"><i class="fa-solid ${planIconClass(player.planType)} text-amber-400 ml-1"></i>${escapeHtml(player.planType || 'حديد عام')}</span>
-          </div>
-          <span class="${isFrozen ? 'pg-badge pg-badge--frozen' : sub.badgeClass}">
-            ${isFrozen ? '❄️ مجمّد' : escapeHtml(sub.label)}
-          </span>
-        </div>
-
-        <div class="pg-player-card__identity cursor-pointer group" onclick="openPlayerProfileModal('${safeId}')" title="اضغط لفتح تفاصيل وخيارات اللاعب">
-          <div class="relative shrink-0">
-            ${avatarSrc === DEFAULT_AVATAR
-              ? initialsAvatarHtml(player.name, 'pg-avatar--sm')
-              : `<img src="${avatarSrc}" alt="${escapeHtml(player.name)}" class="w-12 h-12 rounded-2xl object-cover border border-amber-400/35 group-hover:border-amber-400 transition">`}
-            ${checkedInToday ? `<span title="حاضر اليوم" class="w-4 h-4 rounded-full bg-emerald-500 text-zinc-950 text-[9px] flex items-center justify-center absolute -bottom-1 -left-1 border border-zinc-950 shadow"><i class="fa-solid fa-check"></i></span>` : ''}
-          </div>
-          <div class="min-w-0 flex-1">
-            <h3 class="text-sm sm:text-base font-black text-white group-hover:text-amber-300 transition truncate">${escapeHtml(player.name)}</h3>
-            <div class="flex items-center gap-2 mt-0.5 text-[11px] text-zinc-400" onclick="event.stopPropagation()">
-              <a href="tel:${escapeHtml(player.phone)}" class="hover:text-white font-bold" dir="ltr"><i class="fa-solid fa-phone text-[10px] text-emerald-400 mr-1"></i>${escapeHtml(player.phone)}</a>
-              <span>•</span>
-              <span>🔥 ${Number(player.attendanceCount || 0)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 bg-zinc-950/75 border border-zinc-800/80 rounded-xl px-3 py-2 text-xs">
-          <div>
-            <span class="block text-[10px] text-zinc-400">ينتهي (${escapeHtml(endDayName)})</span>
-            <span class="font-black ${sub.status === 'expired' ? 'text-rose-400' : 'text-white'}" dir="ltr">${escapeHtml(player.endDate)}</span>
-          </div>
-          <div onclick="openFinanceModal('debts')" class="cursor-pointer text-left">
-            <span class="block text-[10px] text-zinc-400">${hasDebt ? 'الدين المتبقي' : 'المبلغ المدفوع'}</span>
-            ${hasDebt
-              ? `<span class="font-black text-rose-400">${Number(player.debtAmount).toLocaleString('en-US')} د.ع</span>`
-              : `<span class="font-black text-emerald-400">${Number(player.paidAmount || 0).toLocaleString('en-US')} د.ع</span>`}
-          </div>
-        </div>
-
-        <div class="pt-1.5 border-t border-zinc-800/70 grid grid-cols-4 gap-1.5 mt-auto">
-          <button type="button" onclick="checkInPlayerToday('${safeId}')" class="col-span-1 rounded-xl py-2 px-2 text-xs font-black flex items-center justify-center gap-1 transition ${checkedInToday ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300' : 'bg-zinc-900 border border-zinc-800 hover:border-emerald-500/40 text-zinc-200'}" title="تسجيل حضور اليوم">
-            <i class="fa-solid fa-check text-emerald-400"></i>
-            <span>حضور</span>
-          </button>
-          <button type="button" onclick="openRenewModal('${safeId}')" class="col-span-1 pg-card-action py-2 px-2" title="تجديد الاشتراك">
-            <i class="fa-solid fa-arrows-rotate"></i>
-            <span>تجديد</span>
-          </button>
-          <button type="button" onclick="sendSubscriptionAlertById('${safeId}')" class="col-span-1 pg-card-cta py-2 px-2" title="إشعار واتساب">
-            <i class="fa-brands fa-whatsapp"></i>
-            <span>واتساب</span>
-          </button>
-          <button type="button" onclick="openPlayerProfileModal('${safeId}')" class="col-span-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-400/40 py-2 px-2 text-xs font-bold text-zinc-200 flex items-center justify-center gap-1 transition" title="المزيد (البطاقة، الكورس، تعديل، حذف)">
-            <i class="fa-solid fa-ellipsis text-amber-300"></i>
-            <span>المزيد</span>
-          </button>
-        </div>
-      </article>
-    `;
-  }).join('');
-
-  tableBody.innerHTML = filtered.map(player => {
-    const safeId = sanitizeId(player.id);
-    const sub = getSubscriptionStatus(player.endDate);
-    const isFrozen = frozenSet.has(String(player.id));
-    const waLink = player.activationSent ? generateWhatsAppAlertLink(player) : generateWhatsAppLink(player);
-    const avatarSrc = sanitizePhotoSource(player.photo);
-
-    return `
-      <tr class="hover:bg-slate-900/60 transition">
-        <td class="p-3">
-          <div class="flex items-center gap-2.5 cursor-pointer" onclick="openPlayerProfileModal('${safeId}')">
-            <img src="${avatarSrc}" class="w-10 h-10 rounded-xl object-cover border border-cyan-500/40">
-            <div>
-              <div class="font-black text-white hover:text-amber-300">${escapeHtml(player.name)}</div>
-              <div class="text-[11px] text-slate-400">${Number(player.age)} سنة · حضور ${Number(player.attendanceCount || 0)}</div>
-            </div>
-          </div>
-        </td>
-        <td class="p-3">
-          <span class="text-[11px] font-bold text-cyan-400 block" dir="ltr">${escapeHtml(player.code || 'PG')}</span>
-          <span class="text-[11px] text-slate-400">${escapeHtml(player.planType || 'حديد عام')}</span>
-        </td>
-        <td class="p-3 font-bold text-slate-200" dir="ltr">${escapeHtml(player.phone)}</td>
-        <td class="p-3">
-          <div class="text-slate-300">من: ${escapeHtml(player.startDate)} (${Number(player.durationMonths) === 0.5 ? 'نصف شهر' : Number(player.durationMonths) + ' شهر'})</div>
-          <div class="font-bold text-amber-400">ينتهي: ${escapeHtml(player.endDate)}</div>
-        </td>
-        <td class="p-3">
-          <div class="text-emerald-400 font-bold">${Number(player.paidAmount || 0).toLocaleString('en-US')} د.ع</div>
-          ${Number(player.debtAmount) > 0 ? `<div class="text-rose-400 text-[11px] font-black">دين: ${Number(player.debtAmount).toLocaleString('en-US')}</div>` : ''}
-        </td>
-        <td class="p-3">
-          <span class="${isFrozen ? 'pg-badge pg-badge--frozen' : sub.badgeClass}">${isFrozen ? '❄️ مجمّد' : escapeHtml(sub.label)}</span>
-        </td>
-        <td class="p-3">
-          <div class="flex items-center justify-center gap-1.5">
-            <button type="button" onclick="openPlayerProfileModal('${safeId}')" class="bg-amber-500/20 text-amber-300 p-2 rounded-lg" title="الملف الشامل"><i class="fa-solid fa-address-card"></i></button>
-            <button onclick="sendSubscriptionAlertById('${safeId}')" class="bg-emerald-600 text-white p-2 rounded-lg" title="إشعار واتساب"><i class="fa-brands fa-whatsapp"></i></button>
-            <button type="button" onclick="openRenewModal('${safeId}')" class="bg-cyan-500/20 text-cyan-300 p-2 rounded-lg" title="تجديد"><i class="fa-solid fa-arrows-rotate"></i></button>
-            <button type="button" onclick="openIdCardModal('${safeId}')" class="bg-purple-500/20 text-purple-300 p-2 rounded-lg" title="بطاقة العضوية"><i class="fa-solid fa-id-card"></i></button>
-            <button type="button" onclick="openPlayerCourseModal('${safeId}')" class="bg-blue-500/20 text-blue-300 p-2 rounded-lg" title="ملف الكورس"><i class="fa-solid fa-notes-medical"></i></button>
-            <button type="button" onclick="openEditModal('${safeId}')" class="bg-slate-800 text-slate-300 p-2 rounded-lg" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>
-            <button type="button" onclick="deletePlayer('${safeId}')" class="bg-rose-500/20 text-rose-400 p-2 rounded-lg" title="حذف"><i class="fa-solid fa-trash-can"></i></button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-
-  const compactBox = document.getElementById('playersCompactList');
-  if (compactBox) {
-    compactBox.innerHTML = filtered.map(player => {
-      const safeId = sanitizeId(player.id);
-      const sub = getSubscriptionStatus(player.endDate);
-      const isFrozen = frozenSet.has(String(player.id));
-      const avatarSrc = sanitizePhotoSource(player.photo);
-      const checkedInToday = player.lastCheckIn === getTodayDateString();
-      const cardStatus = isFrozen ? 'frozen' : sub.status;
-      return `
-        <div class="pg-player-compact pg-status-${cardStatus}">
-          <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="openPlayerProfileModal('${safeId}')">
-            ${avatarSrc === DEFAULT_AVATAR
-              ? initialsAvatarHtml(player.name, 'pg-avatar--sm')
-              : `<img src="${avatarSrc}" alt="" class="w-11 h-11 rounded-xl object-cover border border-amber-400/35 shrink-0">`}
-            <div class="min-w-0">
-              <p class="text-xs sm:text-sm font-black text-white truncate">${escapeHtml(player.name)}</p>
-              <p class="text-[10px] text-zinc-400 truncate">
-                <span class="text-amber-300 font-bold" dir="ltr">${escapeHtml(player.code || '')}</span> · ${isFrozen ? '❄️ مجمّد' : escapeHtml(sub.label)}
-              </p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="checkInPlayerToday('${safeId}')" class="pg-card-icon ${checkedInToday ? 'is-checked' : ''}" title="حضور اليوم"><i class="fa-solid fa-calendar-check"></i></button>
-            <button type="button" onclick="openRenewModal('${safeId}')" class="pg-card-icon" title="تجديد"><i class="fa-solid fa-arrows-rotate text-amber-300"></i></button>
-            <button type="button" onclick="sendSubscriptionAlertById('${safeId}')" class="pg-card-icon" title="واتساب"><i class="fa-brands fa-whatsapp text-emerald-400"></i></button>
-          </div>
-        </div>
-      `;
-    }).join('');
+  const batchSize = getPlayersBatchSize();
+  if (opts.resetLimit || !playersRenderLimit) {
+    playersRenderLimit = batchSize;
   }
+  const initialCount = Math.min(filtered.length, Math.max(batchSize, playersRenderLimit));
+  const initialSlice = filtered.slice(0, initialCount);
+  const today = getTodayDateString();
+  const activeContainer = getActivePlayersContainer();
+  if (activeContainer) {
+    activeContainer.innerHTML = buildPlayersSliceHtml(initialSlice, frozenSet, today);
+  }
+  renderedPlayersCount = initialCount;
+  updatePlayersLoadMoreBar();
 
-  if (typeof window.pgRefreshMainStudio === 'function') {
+  if (!opts.skipGlobalStats && typeof window.pgRefreshMainStudio === 'function') {
     window.pgRefreshMainStudio();
+  } else if (typeof window.pgDecorateBulkCheckboxes === 'function') {
+    window.pgDecorateBulkCheckboxes();
   }
 }
 
@@ -1568,14 +1868,20 @@ window.openPlayerProfileModal = function (playerId) {
         <button type="button" onclick="closePlayerProfileModal(); openIdCardModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-cyan-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-id-card"></i><span>بطاقة VIP</span>
         </button>
+        <button type="button" onclick="openMemberDigitalPortal('${safeId}')" class="rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/35 text-emerald-300 py-2.5 px-3 text-xs font-black flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-qrcode"></i><span>بوابة اللاعب 🪪</span>
+        </button>
+        <button type="button" onclick="sendMemberDigitalPortalWhatsApp('${safeId}')" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-emerald-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-paper-plane"></i><span>إرسال رابط البطاقة</span>
+        </button>
         <button type="button" onclick="closePlayerProfileModal(); openPlayerCourseModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-notes-medical"></i><span>ملف الكورس</span>
         </button>
         <button type="button" onclick="closePlayerProfileModal(); openEditModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-pen-to-square"></i><span>تعديل البيانات</span>
         </button>
-        <button type="button" onclick="closePlayerProfileModal(); deletePlayer('${safeId}');" class="col-span-2 sm:col-span-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 py-2 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-trash-can"></i><span>حذف المشترك من القاعة</span>
+        <button type="button" onclick="closePlayerProfileModal(); deletePlayer('${safeId}');" class="rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-trash-can"></i><span>حذف المشترك</span>
         </button>
       </div>
     </div>
@@ -1604,6 +1910,9 @@ const PG_QUICK_COMMANDS = [
   { label: 'تجميد الاشتراكات', sub: 'إيقاف مؤقت وتمديد تلقائي للاعبين', icon: 'fa-snowflake', color: 'text-sky-300', run: () => window.openFreezeModal?.() },
   { label: 'التقويم الذكي وحاسبة التواريخ', sub: 'مواعيد الاستحقاق وحساب الاشتراكات', icon: 'fa-calendar-days', color: 'text-cyan-400', run: () => openSmartCalendarModal() },
   { label: 'حاسبات الحديد والدايت (1RM / BMR)', sub: 'حاسبة السعرات والأوزان للاعبين', icon: 'fa-dumbbell', color: 'text-amber-300', run: () => window.openSmartGymToolsModal?.() },
+  { label: 'بوابة اللاعبين وبطاقة العضوية (card.html)', sub: 'فتح واجهة بطاقة اللاعب الرقمية ومؤشر الازدحام', icon: 'fa-id-card', color: 'text-emerald-400', run: () => window.open('card.html', '_blank', 'noopener') },
+  { label: 'إدارة رموز الحماية وقفل النظام', sub: 'تحديث رمز الكابتن والمشرف أو قفل الجلسة', icon: 'fa-shield-halved', color: 'text-rose-400', run: () => window.pgOpenSecurityRoleModal?.() },
+  { label: 'فحص تحديثات التطبيق (PWA)', sub: 'التحقق الفوري من وجود إصدار جديد للمنظومة', icon: 'fa-rotate', color: 'text-amber-300', run: () => window.pgCheckForAppUpdate?.(true) },
   { label: 'مزامنة سحابية فورية', sub: 'تحديث البيانات مع قاعدة بيانات Supabase', icon: 'fa-cloud-arrow-up', color: 'text-sky-400', run: () => window.pgCloudSyncNow?.() }
 ];
 

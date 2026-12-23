@@ -175,17 +175,22 @@
 
       <!-- إضافة حركة مالية سريعة -->
       <div class="rounded-2xl border border-slate-700/80 bg-slate-900/70 p-4 space-y-3">
-        <p class="text-xs font-black text-sky-300">تسجيل حركة مالية سريعة (مصروف أو إيراد)</p>
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
-          <select id="pgAccType" onchange="pgAccUpdateCats()" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white">
+        <p class="text-xs font-black text-sky-300">تسجيل حركة مالية سريعة (مع تحديد المحفظة المصرفية)</p>
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-2">
+          <select id="pgAccType" onchange="pgAccUpdateCats()" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white font-bold">
             <option value="expense">مصروف (-)</option>
             <option value="income">إيراد (+)</option>
+          </select>
+          <select id="pgAccWallet" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white font-bold">
+            <option value="cash">كاش الصندوق 💵</option>
+            <option value="zaincash">زين كاش 📱</option>
+            <option value="card">المصرف / البطاقة 💳</option>
           </select>
           <select id="pgAccCat" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white">
             ${EXP_CATS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
           </select>
           <input id="pgAccDesc" placeholder="تفاصيل (اختياري)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white">
-          <input id="pgAccAmt" type="number" min="500" step="500" placeholder="المبلغ (د.ع)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white">
+          <input id="pgAccAmt" type="number" min="500" step="500" placeholder="المبلغ (د.ع)" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white font-bold">
           <button type="button" onclick="pgAccAddTx()" class="gold-gradient rounded-xl py-2 px-4 text-xs font-black">تسجيل الحركة</button>
         </div>
       </div>
@@ -197,10 +202,11 @@
           ${a.txList.length ? a.txList.slice(0, 30).map(tx => `
             <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-xs">
               <div class="min-w-0">
-                <p class="font-bold text-white truncate">${esc(tx.description || 'حركة مالية')}</p>
+                <p class="font-bold text-white truncate">${esc(tx.title || tx.description || 'حركة مالية')}</p>
                 <p class="text-[10px] text-slate-500">${esc(tx.date || '')}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
+                ${window.pgWalletBadgeHtml ? window.pgWalletBadgeHtml(window.pgGetPaymentChannel ? window.pgGetPaymentChannel(tx.id, tx.method) : 'cash') : ''}
                 <span class="font-black ${tx.type === 'expense' ? 'text-rose-400' : 'text-emerald-400'}">${tx.type === 'expense' ? '-' : '+'}${money(tx.amount)}</span>
                 <button type="button" onclick="pgAccDeleteTx('${esc(tx.id)}')" class="text-rose-400 hover:text-rose-300 text-[11px]" title="حذف"><i class="fa-solid fa-trash"></i></button>
               </div>
@@ -237,23 +243,31 @@
 
   window.pgAccAddTx = function () {
     const type = $('pgAccType')?.value || 'expense';
+    const wallet = $('pgAccWallet')?.value || 'cash';
     const cat = $('pgAccCat')?.value || '';
     const desc = ($('pgAccDesc')?.value || '').trim();
     const amount = Number($('pgAccAmt')?.value || 0);
     if (!(amount > 0)) { toast('أدخل مبلغاً صحيحاً', 'warning'); return; }
     const ledger = getLedger();
     ledger.transactions = Array.isArray(ledger.transactions) ? ledger.transactions : [];
+    const label = desc ? `${cat}: ${desc}` : cat;
+    const txId = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     ledger.transactions.unshift({
-      id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      id: txId,
       type,
+      method: wallet,
       amount,
-      description: desc ? `${cat}: ${desc}` : cat,
+      title: label,
+      description: label,
       date: todayStr(),
       createdAt: new Date().toISOString()
     });
+    if (typeof window.pgSetPaymentChannel === 'function') {
+      window.pgSetPaymentChannel(txId, wallet);
+    }
     saveLedger();
-    if (typeof logActivity === 'function') logActivity(`تسجيل ${type === 'expense' ? 'مصروف' : 'إيراد'}: ${cat} (${amount})`);
-    toast('تم تسجيل الحركة المالية ✓', 'success');
+    if (typeof logActivity === 'function') logActivity(`تسجيل ${type === 'expense' ? 'مصروف' : 'إيراد'}: ${label} (${amount})`);
+    toast('تم تسجيل الحركة المالية وتحديث المحفظة ✓', 'success');
     renderAccounting();
   };
 

@@ -161,6 +161,7 @@
     if (typeof window.setMobileNavActive === 'function' && mnavMap[activeWorkspace]) {
       window.setMobileNavActive(mnavMap[activeWorkspace]);
     }
+    renderExecutivePulseBar();
 
     if (activeWorkspace === 'gate') {
       renderGateTodayFeed();
@@ -757,24 +758,31 @@
     });
   }
 
+  window.pgDecorateBulkCheckboxes = decorateBulkCheckboxes;
+
   window.pgToggleBulkSelectMode = function () {
     bulkSelectMode = !bulkSelectMode;
     if (!bulkSelectMode) bulkSelectedIds.clear();
-    if (typeof renderPlayers === 'function') renderPlayers();
+    if (typeof renderPlayers === 'function') renderPlayers({ skipGlobalStats: true });
     else decorateBulkCheckboxes();
   };
 
   window.pgBulkSelectAllVisible = function () {
-    document.querySelectorAll('#playersGrid button[onclick*="openPlayerProfileModal"]').forEach(btn => {
-      const m = btn.getAttribute('onclick')?.match(/openPlayerProfileModal\('([^']+)'\)/);
-      if (m) bulkSelectedIds.add(m[1]);
-    });
-    if (typeof renderPlayers === 'function') renderPlayers();
+    const filteredList = typeof window.pgGetFilteredPlayers === 'function' ? window.pgGetFilteredPlayers() : [];
+    if (filteredList.length) {
+      filteredList.forEach(p => { if (p && p.id) bulkSelectedIds.add(String(p.id)); });
+    } else {
+      document.querySelectorAll('#playersGrid button[onclick*="openPlayerProfileModal"]').forEach(btn => {
+        const m = btn.getAttribute('onclick')?.match(/openPlayerProfileModal\('([^']+)'\)/);
+        if (m) bulkSelectedIds.add(m[1]);
+      });
+    }
+    if (typeof renderPlayers === 'function') renderPlayers({ skipGlobalStats: true });
   };
 
   window.pgBulkClearSelection = function () {
     bulkSelectedIds.clear();
-    if (typeof renderPlayers === 'function') renderPlayers();
+    if (typeof renderPlayers === 'function') renderPlayers({ skipGlobalStats: true });
   };
 
   window.pgBulkCheckInSelected = function () {
@@ -808,6 +816,86 @@
     showToast?.(`تم تصدير ${list.length} مشترك بنجاح 📊`, 'success');
   };
 
+  function renderExecutivePulseBar() {
+    const bar = $('pgExecutivePulseBar');
+    if (!bar) return;
+    const isMgr = !window.pgAuth || window.pgAuth.isManager();
+    const today = typeof getTodayDateString === 'function' ? getTodayDateString() : '';
+    const list = typeof players !== 'undefined' && Array.isArray(players) ? players : [];
+    const todayCheckIns = list.filter(p => p.lastCheckIn === today).length;
+    const fin = typeof calculateFinancialMetrics === 'function' ? calculateFinancialMetrics() : null;
+    const fmt = n => (typeof window.pgFormatMoney === 'function' ? window.pgFormatMoney(n, true) : `${Math.round(Number(n) || 0).toLocaleString('en-US')} د.ع`);
+
+    const wsSwitcherHtml = `
+      <div class="pg-inline-ws" role="tablist" aria-label="الأقسام الرئيسية">
+        <button type="button" onclick="pgSwitchWorkspace('members')" class="pg-inline-ws__btn ${activeWorkspace === 'members' ? 'is-active' : ''}">
+          <i class="fa-solid fa-users text-[11px]"></i>
+          <span>المشتركون</span>
+          <b class="pg-inline-ws__count">${list.length}</b>
+        </button>
+        <button type="button" onclick="pgSwitchWorkspace('gate')" class="pg-inline-ws__btn ${activeWorkspace === 'gate' ? 'is-active' : ''}">
+          <i class="fa-solid fa-qrcode text-[11px]"></i>
+          <span>بوابة الحضور</span>
+          <b class="pg-inline-ws__count">${todayCheckIns}</b>
+        </button>
+        <button type="button" onclick="pgSwitchWorkspace('all')" class="pg-inline-ws__btn ${activeWorkspace === 'all' ? 'is-active' : ''}">
+          <i class="fa-solid fa-chart-pie text-[11px]"></i>
+          <span>التقارير والإدارة</span>
+        </button>
+      </div>
+    `;
+
+    if (!isMgr || !fin) {
+      bar.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          ${wsSwitcherHtml}
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-zinc-400">حضور اليوم: <b class="text-emerald-400">${todayCheckIns}</b></span>
+            <button type="button" onclick="openFinanceModal('debts')" class="rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 px-3 py-1.5 text-xs font-bold text-rose-300 transition">
+              ديون اللاعبين
+            </button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    bar.innerHTML = `
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        ${wsSwitcherHtml}
+
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
+          <div class="flex items-center gap-3 sm:gap-4 px-1 text-xs">
+            <button type="button" onclick="openFinanceModal('treasury')" class="text-right group">
+              <span class="block text-[10px] font-semibold text-zinc-400 group-hover:text-zinc-300">دخل اليوم</span>
+              <strong class="font-black ${fin.today.netFlow >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fin.today.netFlow >= 0 ? '+' : ''}${fmt(fin.today.netFlow)}</strong>
+            </button>
+            <span class="h-6 w-px bg-white/[0.08]"></span>
+            <button type="button" onclick="openFinanceModal('treasury')" class="text-right group">
+              <span class="block text-[10px] font-semibold text-zinc-400 group-hover:text-zinc-300">ربح الشهر</span>
+              <strong class="font-black text-amber-300">${fmt(fin.month.netProfit)}</strong>
+            </button>
+            <span class="h-6 w-px bg-white/[0.08]"></span>
+            <button type="button" onclick="openFinanceModal('debts')" class="text-right group">
+              <span class="block text-[10px] font-semibold text-zinc-400 group-hover:text-zinc-300">الديون</span>
+              <strong class="font-black ${fin.totalDebt > 0 ? 'text-rose-400' : 'text-emerald-400'}">${fmt(fin.totalDebt)}</strong>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openFinanceModal('treasury')" class="rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 px-3 py-1.5 text-xs font-black text-amber-300 flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-sack-dollar text-[11px]"></i>
+              <span>مالية القاعة</span>
+            </button>
+            <a href="card.html" target="_blank" rel="noopener" class="rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 px-2.5 py-1.5 text-xs font-bold text-zinc-300 hover:text-amber-300 flex items-center gap-1 transition" title="بوابة اللاعبين الرقمية">
+              <i class="fa-solid fa-id-card"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   /* ---------------- 7. Refresh Hook Called by renderPlayers() ---------------- */
   window.pgRefreshMainStudio = function () {
     const list = typeof players !== 'undefined' && Array.isArray(players) ? players : [];
@@ -834,6 +922,7 @@
       activeSub.textContent = `${Math.round((activeNum / total) * 100)}% من المشتركين`;
     }
 
+    renderExecutivePulseBar();
     renderTodayOpsBar();
     renderGateTodayFeed();
     decorateBulkCheckboxes();

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-pg-theme="gold">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="بطاقتي | Power Gym">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://*.googleusercontent.com https://cdn-icons-png.flaticon.com https://api.qrserver.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co wss://*.supabase.co;">
+  <meta name="theme-color" content="#07070b">
+  <title>بطاقة العضوية الرقمية | Power Gym - بور جم</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="dist/app.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    try {
+      var savedPortalTheme = localStorage.getItem('pg_member_portal_theme_v1');
+      if (savedPortalTheme === 'emerald' || savedPortalTheme === 'light' || savedPortalTheme === 'gold') {
+        document.documentElement.setAttribute('data-pg-theme', savedPortalTheme);
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    body.pg-portal-body {
+      padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .portal-holo-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 1.75rem;
+      border: 1px solid rgba(var(--pg-accent-rgb), 0.5);
+      background:
+        radial-gradient(circle at 12% 15%, rgba(var(--pg-accent-rgb), 0.22), transparent 48%),
+        radial-gradient(circle at 88% 85%, rgba(16, 185, 129, 0.14), transparent 50%),
+        linear-gradient(155deg, #171722 0%, #0b0b11 60%, #08080c 100%);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+    .portal-holo-shine {
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 180deg at 50% 50%, transparent 0deg, rgba(var(--pg-accent-rgb), 0.07) 60deg, transparent 120deg, rgba(16, 185, 129, 0.06) 220deg, transparent 360deg);
+      animation: portalSlowSpin 18s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes portalSlowSpin {
+      to { transform: rotate(360deg); }
+    }
+    .portal-ring {
+      width: 5.5rem;
+      height: 5.5rem;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: conic-gradient(var(--ring-color, #10b981) var(--ring-pct, 75%), rgba(63, 63, 70, 0.35) 0);
+      padding: 6px;
+    }
+    .portal-ring-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: #0c0c12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    html[data-pg-theme="light"] .portal-ring-inner {
+      background: #ffffff;
+    }
+    .portal-day-dot {
+      border-radius: 0.75rem;
+      padding: 0.4rem 0.2rem;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(24, 24, 34, 0.75);
+      transition: transform 150ms ease;
+    }
+    .portal-day-dot.is-trained {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.26), rgba(5, 150, 105, 0.14));
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
+    html[data-pg-theme="light"] .portal-day-dot:not(.is-trained) {
+      background: #f8fafc;
+      border-color: rgba(15, 23, 42, 0.1);
+      color: #475569;
+    }
+  </style>
+</head>
+<body class="pg-portal-body select-none md:select-auto">
+
+  <!-- تنبيه عائم -->
+  <div id="portalToast" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-[95] hidden pointer-events-none"></div>
+
+  <!-- الشريط العلوي -->
+  <header class="pg-top-header sticky top-0 z-30 border-b border-amber-500/15 bg-[#09090d]/90 backdrop-blur-xl">
+    <div class="mx-auto max-w-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+      <a href="card.html" class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-zinc-900 border border-amber-400/45 p-1.5 shrink-0 shadow-lg">
+          <img src="logo.svg" alt="Power Gym" class="w-full h-full object-contain">
+        </div>
+        <div class="min-w-0">
+          <h1 id="portalTopGymName" class="text-sm sm:text-base font-black text-white truncate">Power Gym <span class="text-amber-400">| بور جم</span></h1>
+          <p class="text-[10px] font-bold text-amber-400 truncate">بوابة المشترك وبطاقة العضوية الرقمية</p>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="portalCycleTheme()" title="تغيير المظهر" class="w-9 h-9 rounded-xl border border-zinc-800 bg-zinc-900/90 hover:border-amber-400/40 text-amber-300 flex items-center justify-center">
+          <i class="fa-solid fa-palette text-xs"></i>
+        </button>
+        <a href="store.html" class="h-9 rounded-xl border border-amber-500/35 bg-amber-500/15 hover:bg-amber-500/25 px-3 text-xs font-black text-amber-300 inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-bag-shopping"></i>
+          <span>المتجر</span>
+        </a>
+        <button type="button" id="portalLogoutBtn" onclick="portalLogout()" class="hidden h-9 rounded-xl border border-zinc-800 bg-zinc-900 hover:border-rose-500/40 px-2.5 text-xs font-bold text-zinc-300 hover:text-rose-300 items-center gap-1" title="تبديل الحساب">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-2xl px-4 pt-5 space-y-4">
+
+    <!-- 1. شاشة التحميل -->
+    <section id="portalLoadingView" class="card-bg rounded-3xl p-10 text-center space-y-3 hidden">
+      <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-amber-300 flex items-center justify-center text-2xl mx-auto">
+        <i class="fa-solid fa-circle-notch fa-spin"></i>
+      </div>
+      <h2 class="text-base font-black text-white">جارٍ تحميل بطاقة عضويتك الرقمية...</h2>
+      <p class="text-xs text-zinc-400">يتم جلب حالة الاشتراك وسجل الالتزام وحالة الازدحام المباشرة</p>
+    </section>
+
+    <!-- 2. شاشة تسجيل دخول اللاعب بالكود ورقم الهاتف -->
+    <section id="portalLoginView" class="card-bg rounded-3xl p-6 sm:p-7 border border-amber-500/30 space-y-5 hidden">
+      <div class="text-center space-y-2">
+        <div class="w-20 h-20 rounded-3xl bg-zinc-900 border-2 border-amber-400/55 p-2.5 mx-auto shadow-2xl relative">
+          <img src="logo.svg" alt="Power Gym" class="w-full h-full object-contain">
+          <span class="absolute -bottom-2 -right-2 rounded-full gold-gradient px-2 py-0.5 text-[9px] font-black shadow">VIP ID</span>
+        </div>
+        <h2 class="text-xl font-black text-white pt-1">بوابة اللاعب وبطاقة العضوية 🪪</h2>
+        <p class="text-xs text-zinc-400 leading-5">أدخل رقم عضويتك (الكود) ورقم هاتفك المسجل في القاعة لعرض بطاقتك الرقمية، باركود الدخول، الأيام المتبقية، وحالة الازدحام المباشرة.</p>
+      </div>
+
+      <form id="portalLookupForm" class="space-y-3.5">
+        <div>
+          <label for="portalCodeInput" class="block text-xs font-black text-amber-300 mb-1.5">
+            <i class="fa-solid fa-id-badge ml-1"></i> كود العضوية (مثال: PG-0098 أو 98)
+          </label>
+          <input id="portalCodeInput" type="text" dir="ltr" required placeholder="PG-0001" autocomplete="off"
+            class="w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-center text-base font-black tracking-wider text-amber-300 uppercase focus:border-amber-400 focus:outline-none">
+        </div>
+
+        <div>
+          <label for="portalPhoneInput" class="block text-xs font-black text-zinc-200 mb-1.5">
+            <i class="fa-solid fa-phone text-emerald-400 ml-1"></i> رقم الموبايل المسجل في القاعة
+          </label>
+          <input id="portalPhoneInput" type="tel" inputmode="tel" dir="ltr" required placeholder="0770XXXXXXX" autocomplete="tel"
+            class="w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-center text-base font-bold tracking-wide text-white focus:border-amber-400 focus:outline-none">
+        </div>
+
+        <label class="flex items-center gap-2 text-xs font-bold text-zinc-300 cursor-pointer">
+          <input id="portalRememberChk" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded">
+          <span>حفظ بطاقتي على هذا الهاتف للفتح السريع بدون إعادة إدخال</span>
+        </label>
+
+        <p id="portalLoginError" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/35 px-3 py-2.5 text-xs font-bold text-rose-300 text-center"></p>
+
+        <button type="submit" id="portalLookupBtn" class="w-full gold-gradient rounded-2xl py-3.5 text-sm font-black shadow-xl flex items-center justify-center gap-2">
+          <i class="fa-solid fa-qrcode"></i>
+          <span>عرض بطاقتي الرقمية الآن</span>
+        </button>
+      </form>
+
+      <!-- مؤشر الازدحام العام متاح حتى قبل الدخول -->
+      <div class="pt-3 border-t border-zinc-800/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-zinc-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-signal text-emerald-400"></i> حالة ازدحام القاعة الآن
+          </span>
+          <a href="store.html" class="text-[11px] font-black text-amber-400 hover:underline">تصفح متجر المكملات 🛒</a>
+        </div>
+        <div id="portalPublicCrowdStrip" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- 3. واجهة بطاقة اللاعب الكاملة -->
+    <div id="portalCardView" class="space-y-4 hidden">
+
+      <!-- البطاقة الهولوغرافية الرقمية + QR الاستقبال -->
+      <section class="portal-holo-card p-5 sm:p-6">
+        <div class="portal-holo-shine"></div>
+        <div class="relative z-10 space-y-4">
+          <div class="flex items-start justify-between gap-3 border-b border-amber-400/25 pb-3.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-zinc-950/90 border border-amber-400/50 p-1.5 shrink-0">
+                <img src="logo.svg" alt="Power Gym" class="w-full h-full object-contain">
+              </div>
+              <div class="min-w-0">
+                <p id="cardPortalGymName" class="text-sm sm:text-base font-black text-amber-300 truncate">POWER GYM | بور جم</p>
+                <p id="cardPortalBranch" class="text-[10px] text-zinc-300 font-bold truncate">كربلاء - الحر - قرب فلكة الثورة</p>
+              </div>
+            </div>
+            <span id="cardPortalStatusBadge" class="pg-badge pg-badge--active shrink-0">فعّال</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 w-full sm:w-auto min-w-0">
+              <div class="relative shrink-0">
+                <div id="cardPortalAvatarBox"></div>
+                <span class="absolute -bottom-1.5 -right-1.5 rounded-full bg-amber-400 text-zinc-950 px-2 py-0.5 text-[9px] font-black shadow">VIP</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <span id="cardPortalCode" class="inline-block rounded-lg bg-zinc-950/90 border border-amber-400/35 px-2.5 py-0.5 text-[11px] font-black text-amber-300" dir="ltr">PG-0001</span>
+                <h2 id="cardPortalMemberName" class="text-lg sm:text-xl font-black text-white mt-1 truncate"></h2>
+                <p id="cardPortalPlan" class="text-xs font-bold text-zinc-300 mt-0.5 truncate"></p>
+              </div>
+            </div>
+
+            <!-- باركود الدخول السريع -->
+            <button type="button" onclick="openFullscreenQrModal()" class="group shrink-0 rounded-2xl bg-white p-2.5 shadow-2xl border-2 border-amber-400/80 hover:scale-[1.03] transition flex flex-col items-center" title="اضغط لتكبير الباركود لبوابة الاستقبال">
+              <img id="cardPortalQrImg" src="" alt="QR الدخول السريع" class="w-24 h-24 sm:w-28 sm:h-28 object-contain">
+              <span class="mt-1 text-[10px] font-black text-zinc-900 flex items-center gap-1">
+                <i class="fa-solid fa-expand text-amber-600"></i> تكبير للاستقبال
+              </span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 rounded-2xl bg-zinc-950/75 border border-white/10 p-3 text-xs">
+            <div>
+              <span class="text-[10px] text-zinc-400 block">بداية الاشتراك</span>
+              <strong id="cardPortalStart" class="text-white font-black" dir="ltr">-</strong>
+            </div>
+            <div class="text-left">
+              <span class="text-[10px] text-zinc-400 block">تاريخ الانتهاء</span>
+              <strong id="cardPortalEnd" class="text-amber-300 font-black" dir="ltr">-</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- عدّاد الأيام المتبقية + حالة الذمة المالية -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <section class="card-bg rounded-3xl p-4 flex items-center gap-4">
+          <div id="cardPortalCountdownRing" class="portal-ring shrink-0">
+            <div class="portal-ring-inner">
+              <strong id="cardPortalDaysNum" class="text-xl font-black text-white leading-none">0</strong>
+              <span id="cardPortalDaysUnit" class="text-[10px] font-bold text-zinc-400 mt-0.5">يوم</span>
+            </div>
+          </div>
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <span class="text-[11px] font-bold text-zinc-400 block">عدّاد الاشتراك</span>
+            <h3 id="cardPortalDaysHeadline" class="text-sm font-black text-white leading-5"></h3>
+            <div class="pg-progress" id="cardPortalProgressWrap"><span id="cardPortalProgressBar" style="--p:0%"></span></div>
+            <p id="cardPortalProgressHint" class="text-[10px] font-bold text-zinc-400"></p>
+          </div>
+        </section>
+
+        <section id="cardPortalDebtCard" class="card-bg rounded-3xl p-4 flex flex-col justify-between gap-2">
+        </section>
+      </div>
+
+      <!-- سلسلة الالتزام (Streak 🔥) وسجل الحضور لآخر 14 يوماً -->
+      <section class="card-bg rounded-3xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-fire-flame-curved text-amber-400"></i>
+              <span>سجل الحضور وسلسلة الالتزام</span>
+            </h3>
+            <p id="cardPortalLastCheckInText" class="text-[11px] font-bold text-zinc-400 mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-xl bg-amber-500/15 border border-amber-400/35 px-3 py-1.5 text-xs font-black text-amber-300">
+              🔥 Streak: <b id="cardPortalStreakNum">0</b>
+            </span>
+            <span class="rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-3 py-1.5 text-xs font-black text-emerald-300">
+              إجمالي: <b id="cardPortalTotalWorkouts">0</b> تمرين
+            </span>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-bold text-zinc-400 mb-2">نشاطك خلال آخر 14 يوماً (الأيام المضيئة = يوم تمرين ✓)</p>
+          <div id="cardPortalHeatmap" class="grid grid-cols-7 gap-1.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- مؤشر ازدحام القاعة المباشر -->
+      <section class="card-bg rounded-3xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-users-viewfinder text-emerald-400"></i>
+              <span>مؤشر ازدحام القاعة المباشر</span>
+            </h3>
+            <p id="cardPortalCrowdHint" class="text-[11px] font-bold text-zinc-400 mt-0.5">اعرف أفضل وقت للتمرين قبل حضورك للقاعة</p>
+          </div>
+          <button type="button" onclick="portalRefreshCard(true)" class="rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-[11px] font-bold text-amber-300 flex items-center gap-1.5">
+            <i id="portalRefreshIcon" class="fa-solid fa-rotate"></i>
+            <span>تحديث</span>
+          </button>
+        </div>
+
+        <div id="cardPortalCrowdGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </section>
+
+      <!-- الإجراءات السريعة: طلب تجديد واتساب + متجر القاعة + مشاركة البطاقة -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button type="button" onclick="portalRequestRenewalWhatsApp()" class="rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white py-3.5 px-4 text-xs sm:text-sm font-black shadow-lg flex items-center justify-center gap-2 transition">
+          <i class="fa-brands fa-whatsapp text-lg"></i>
+          <span>طلب تجديد الاشتراك عبر واتساب</span>
+        </button>
+
+        <a id="cardPortalStoreBtn" href="store.html" class="rounded-2xl gold-gradient py-3.5 px-4 text-xs sm:text-sm font-black shadow-lg flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-bag-shopping text-base"></i>
+          <span>دخول متجر المكملات والملابس</span>
+        </a>
+      </section>
+
+      <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-zinc-500 font-bold">
+        <button type="button" onclick="portalCopyMyLink()" class="hover:text-amber-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-share-nodes"></i>
+          <span>نسخ رابط بطاقتي الخاصة</span>
+        </button>
+        <span>Power Gym Digital Pass v8.1</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- نافذة تكبير QR بملء الشاشة لبوابة الاستقبال -->
+  <div id="portalQrModal" class="fixed inset-0 z-[90] modal-backdrop hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeFullscreenQrModal()">
+    <div class="card-bg w-full max-w-sm rounded-3xl p-6 border border-amber-400/45 text-center space-y-4">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <h3 class="text-sm font-black text-white flex items-center gap-1.5">
+          <i class="fa-solid fa-qrcode text-amber-400"></i>
+          <span>باركود الدخول السريع للاستقبال</span>
+        </h3>
+        <button type="button" onclick="closeFullscreenQrModal()" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="rounded-3xl bg-white p-4 mx-auto w-fit shadow-2xl border-4 border-amber-400">
+        <img id="portalQrModalImg" src="" alt="QR الكبير" class="w-56 h-56 object-contain">
+      </div>
+      <div>
+        <p id="portalQrModalName" class="text-base font-black text-white"></p>
+        <p id="portalQrModalCode" class="text-xs font-black text-amber-300 mt-0.5" dir="ltr"></p>
+        <p class="text-[11px] text-zinc-400 mt-2">وجّه الشاشة نحو كاميرا أو قارئ الباركود في استقبال القاعة لتسجيل حضورك فوراً</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/vendor/supabase.min.js"></script>
+  <script src="card.js"></script>
+</body>
+</html>

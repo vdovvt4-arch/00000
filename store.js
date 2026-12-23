@@ -1079,5 +1079,13 @@
     if (!document.hidden) fetchStoreData(false);
   });
 
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+  }
+
   boot();
 })();
