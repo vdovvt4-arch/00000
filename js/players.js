@@ -1037,6 +1037,11 @@ async function buildCourseCompositePngBlob(player, images) {
   return new Promise(resolve => canvas.toBlob(blob => resolve(blob || null), 'image/png'));
 }
 
+function isTouchMobileDevice() {
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  return /iphone|ipad|ipod|android/i.test(ua) || (/macintosh/i.test(ua) && Number(navigator.maxTouchPoints || 0) > 1);
+}
+
 async function copyCourseImageToClipboard(player, images) {
   if (!images || !images.length) return false;
   if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof window.ClipboardItem !== 'function') {
@@ -1049,6 +1054,24 @@ async function copyCourseImageToClipboard(player, images) {
     return true;
   } catch {
     return false;
+  }
+}
+
+function startCourseImageClipboardWriteOnGesture(player, images) {
+  if (!images || !images.length) return Promise.resolve(false);
+  if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof window.ClipboardItem !== 'function') {
+    return Promise.resolve(false);
+  }
+  try {
+    // Pass Promise inside ClipboardItem so iOS Safari / Chrome preserve user activation synchronously
+    const blobPromise = buildCourseCompositePngBlob(player, images).then(blob => {
+      if (!blob) throw new Error('empty_course_blob');
+      return blob;
+    });
+    const writePromise = navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+    return Promise.all([writePromise, blobPromise]).then(([, blob]) => Boolean(blob)).catch(() => copyCourseImageToClipboard(player, images));
+  } catch {
+    return copyCourseImageToClipboard(player, images);
   }
 }
 
@@ -1164,15 +1187,27 @@ async function sendPlayerCourseWhatsApp(playerId) {
     gymProfile.supervisorName ? `— بإشراف: ${gymProfile.supervisorName}` : ''
   ].filter(Boolean).join('\n');
 
+  const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(text)}`;
   let copiedImg = false;
-  if (images.length) {
-    copiedImg = await copyCourseImageToClipboard(player, images);
+
+  if (images.length && isTouchMobileDevice()) {
+    // Preserve synchronous iOS Safari / Android PWA tap gesture before any await
+    const copyJob = startCourseImageClipboardWriteOnGesture(player, images);
+    openWhatsAppLink(waUrl);
+    copiedImg = await copyJob;
     if (!copiedImg) {
       triggerCourseImageDownloads(player, images);
     }
+  } else {
+    if (images.length) {
+      copiedImg = await copyCourseImageToClipboard(player, images);
+      if (!copiedImg) {
+        triggerCourseImageDownloads(player, images);
+      }
+    }
+    openWhatsAppLink(waUrl);
   }
 
-  openWhatsAppLink(`https://wa.me/${intlPhone}?text=${encodeURIComponent(text)}`);
   logActivity(`إرسال كورس وصور اللاعب ${player.name} (${player.phone}) عبر واتساب`);
 
   if (images.length && copiedImg) {
@@ -1241,12 +1276,12 @@ function setViewMode(mode) {
   const compactList = document.getElementById('playersCompactList');
   const tableContainer = document.getElementById('playersTableContainer');
 
-  const activeCls = 'px-2.5 py-1 rounded-lg bg-amber-400 text-zinc-950 font-black transition';
-  const idleCls = 'px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white font-bold transition';
+  const activeCls = 'px-2.5 py-1.5 rounded-lg bg-amber-400 text-zinc-950 text-xs font-black transition';
+  const idleCls = 'px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-white text-xs font-bold transition';
 
   if (cardsBtn) cardsBtn.className = mode === 'cards' ? activeCls : idleCls;
   if (compactBtn) compactBtn.className = mode === 'compact' ? activeCls : idleCls;
-  if (tableBtn) tableBtn.className = mode === 'table' ? activeCls : idleCls;
+  if (tableBtn) tableBtn.className = `hidden sm:inline-flex ${mode === 'table' ? activeCls : idleCls}`;
 
   if (grid) grid.classList.toggle('hidden', mode !== 'cards');
   if (compactList) compactList.classList.toggle('hidden', mode !== 'compact');

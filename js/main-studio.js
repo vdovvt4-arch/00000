@@ -61,11 +61,18 @@
   };
 
   /* ---------------- 1. Theme & Collapsible Sidebar ---------------- */
+  function syncStudioThemeMeta(themeId) {
+    const meta = document.getElementById('pgThemeColorMeta') || document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    meta.content = themeId === 'light' ? '#f8fafc' : (themeId === 'emerald' ? '#050a08' : '#07070b');
+  }
+
   function applySavedLayoutPrefs() {
     try {
       const th = localStorage.getItem(THEME_KEY) || 'gold';
       if (THEMES.some(t => t.id === th)) {
         document.documentElement.setAttribute('data-pg-theme', th);
+        syncStudioThemeMeta(th);
       }
       const collapsed = localStorage.getItem(COLLAPSE_KEY) === '1';
       document.body.classList.toggle('pg-sidebar-collapsed', collapsed);
@@ -90,6 +97,7 @@
     const idx = THEMES.findIndex(t => t.id === cur);
     const next = THEMES[(idx + 1) % THEMES.length];
     document.documentElement.setAttribute('data-pg-theme', next.id);
+    syncStudioThemeMeta(next.id);
     try { localStorage.setItem(THEME_KEY, next.id); } catch { /* ignore */ }
     if (typeof showToast === 'function') {
       showToast(`تم تفعيل مظهر: ${next.label} ✨`, 'info');
@@ -411,7 +419,9 @@
       return;
     }
     if (!('BarcodeDetector' in window)) {
-      showToast?.('متصفحك لا يدعم قراءة QR المباشرة — استخدم حقل البحث أو قارئ الباركود السلكي', 'warning');
+      const inp = $('pgGateSearchInput');
+      if (inp) inp.focus();
+      showToast?.('مسح QR بالكاميرا المباشرة غير متاح في متصفح الآيفون — اكتب الكود أو الاسم هنا لتسجيل الحضور فوراً.', 'warning');
       return;
     }
     try {

@@ -629,10 +629,17 @@
     $('portalQrModal')?.classList.add('hidden');
   };
 
+  function syncPortalThemeMeta(themeId) {
+    const meta = document.getElementById('pgThemeColorMeta') || document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    meta.content = themeId === 'light' ? '#f8fafc' : (themeId === 'emerald' ? '#050a08' : '#07070b');
+  }
+
   window.portalCycleTheme = function () {
     const cur = document.documentElement.getAttribute('data-pg-theme') || 'gold';
     const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
     document.documentElement.setAttribute('data-pg-theme', next);
+    syncPortalThemeMeta(next);
     try { localStorage.setItem(PORTAL_THEME_KEY, next); } catch { /* ignore */ }
   };
 
@@ -700,6 +707,7 @@
   };
 
   async function bootMemberPortal() {
+    syncPortalThemeMeta(document.documentElement.getAttribute('data-pg-theme') || 'gold');
     // Register SW for offline caching & fast updates
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

@@ -153,6 +153,10 @@
     if (icon) {
       icon.className = activeBg === 'dark' ? 'fa-solid fa-sun' : (activeBg === 'soft' ? 'fa-solid fa-circle-half-stroke' : 'fa-solid fa-moon');
     }
+    const meta = document.getElementById('pgStoreThemeColorMeta') || document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.content = activeBg === 'dark' ? '#07070b' : (activeBg === 'soft' ? '#eef2f6' : '#f8fafc');
+    }
   }
 
   function toIntlIraqiPhone(raw) {

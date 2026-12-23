@@ -826,9 +826,9 @@ function openWhatsAppLink(url) {
     return false;
   }
 
-  const popup = window.open(whatsappUrl.href, '_blank');
+  const popup = window.open(whatsappUrl.href, '_blank', 'noopener');
   if (popup) {
-    popup.opener = null;
+    try { popup.opener = null; } catch { /* ignore */ }
     return true;
   }
 

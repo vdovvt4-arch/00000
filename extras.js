@@ -443,39 +443,93 @@
       navigator.storage.persist().catch(() => {});
     }
 
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     if (standalone) return;
 
-    let deferredPrompt = null;
-    const makeBtn = onClick => {
-      if ($('pwaInstallBtn')) return;
-      const btn = document.createElement('button');
-      btn.id = 'pwaInstallBtn';
-      btn.innerHTML = '<i class="fa-solid fa-download ml-1"></i> تثبيت التطبيق';
-      btn.addEventListener('click', onClick);
-      document.body.appendChild(btn);
+    const DISMISS_KEY = 'pg_pwa_install_dismissed_at_v1';
+    const isDismissedRecently = () => {
+      try {
+        const ts = Number(localStorage.getItem(DISMISS_KEY) || 0);
+        return ts > 0 && (Date.now() - ts) < 7 * 24 * 60 * 60 * 1000;
+      } catch {
+        return false;
+      }
     };
+
+    let deferredPrompt = null;
+    const renderInstallBanner = ({ title, subtitle, btnLabel, iconClass, onAction }) => {
+      if (isDismissedRecently()) return;
+      let banner = $('pgPwaInstallBanner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'pgPwaInstallBanner';
+        banner.className = 'pg-pwa-install-pill';
+        document.body.appendChild(banner);
+      }
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl gold-gradient flex items-center justify-center text-zinc-950 text-sm shrink-0 shadow">
+            <i class="${iconClass}"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-black text-white truncate">${title}</p>
+            <p class="text-[10px] text-zinc-400 font-bold truncate">${subtitle}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="pwaInstallActionBtn" class="gold-gradient rounded-xl px-3 py-2 text-[11px] font-black whitespace-nowrap">${btnLabel}</button>
+          <button type="button" id="pwaInstallDismissBtn" aria-label="إغلاق إشعار التثبيت" class="w-8 h-8 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `;
+      $('pwaInstallActionBtn')?.addEventListener('click', onAction);
+      $('pwaInstallDismissBtn')?.addEventListener('click', () => {
+        try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
+        banner.remove();
+      });
+    };
+
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       deferredPrompt = e;
-      makeBtn(async () => {
-        deferredPrompt.prompt();
-        await deferredPrompt.userChoice.catch(() => {});
-        deferredPrompt = null;
-        const b = $('pwaInstallBtn');
-        if (b) b.remove();
+      renderInstallBanner({
+        title: 'تثبيت تطبيق Power Gym',
+        subtitle: 'وصول أسرع بوضع التطبيق الكامل على أندرويد',
+        btnLabel: 'تثبيت الآن',
+        iconClass: 'fa-solid fa-mobile-screen-button',
+        onAction: async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice.catch(() => {});
+          deferredPrompt = null;
+          $('pgPwaInstallBanner')?.remove();
+        }
       });
     });
+
     window.addEventListener('appinstalled', () => {
-      const b = $('pwaInstallBtn');
-      if (b) b.remove();
+      $('pgPwaInstallBanner')?.remove();
       showToast('تم تثبيت التطبيق على جهازك ✅', 'success');
     });
 
-    // آيفون لا يدعم زر التثبيت: نعرض إرشاداً
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    // آيفون وآيباد iOS / iPadOS (لا يدعمان beforeinstallprompt)
+    const ua = navigator.userAgent || '';
+    const isIos = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && Number(navigator.maxTouchPoints || 0) > 1);
     if (isIos) {
-      makeBtn(() => showToast('في سفاري: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».', 'info'));
+      setTimeout(() => {
+        if (deferredPrompt) return;
+        renderInstallBanner({
+          title: 'إضافة للشاشة الرئيسية للآيفون',
+          subtitle: 'اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»',
+          btnLabel: 'الطريقة',
+          iconClass: 'fa-brands fa-apple',
+          onAction: () => {
+            showToast('في سفاري: اضغط زر المشاركة (المربع مع السهم للأعلى ↑) ثم اختر «إضافة إلى الشاشة الرئيسية».', 'info');
+            try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
+            $('pgPwaInstallBanner')?.remove();
+          }
+        });
+      }, 4500);
     }
   }
 
@@ -743,7 +797,7 @@
       shareBtn.id = 'phoneShareBackupBtn';
       shareBtn.setAttribute('onclick', 'shareDatabaseOnPhone()');
       shareBtn.className = 'col-span-2 bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-sky-300 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-2';
-      shareBtn.innerHTML = '<i class="fa-solid fa-share-nodes text-sky-400"></i> مشاركة النسخة الاحتياطية للهاتف (تليكرام / واتساب / ملفات)';
+      shareBtn.innerHTML = '<i class="fa-solid fa-share-nodes text-sky-400"></i> مشاركة النسخة الاحتياطية للهاتف (واتساب / ملفات)';
       grid.appendChild(shareBtn);
 
       const storageCard = document.createElement('div');
