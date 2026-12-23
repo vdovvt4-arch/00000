@@ -160,6 +160,8 @@
         attendanceCount: Number(matched.attendanceCount) || attendanceDates.length,
         lastCheckIn: matched.lastCheckIn || attendanceDates[0] || '',
         photo: matched.photo || '',
+        courseNotes: String(matched.courseNotes || '').trim(),
+        courseImages: Array.isArray(matched.courseImages) ? matched.courseImages : [],
         isFrozen: Boolean(activeFreeze),
         freezeStartDate: activeFreeze ? (activeFreeze.startDate || activeFreeze.start_date || '') : null
       },
@@ -501,7 +503,101 @@
 
     // Live Crowd Meter
     renderCrowdBoxes('cardPortalCrowdGrid', g.crowdIron || 'medium', g.crowdCardio || 'low');
+
+    // Member Course Notes & Course Images
+    renderMemberCourseSection(m);
   }
+
+  function sanitizeCourseImgUrl(img) {
+    const s = String(img || '').trim();
+    return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+  }
+
+  function renderMemberCourseSection(m) {
+    const sec = $('portalCourseSection');
+    const notesBox = $('portalCourseNotesBox');
+    const imgsGrid = $('portalCourseImagesGrid');
+    const badge = $('portalCourseImagesBadge');
+    if (!sec || !notesBox || !imgsGrid) return;
+
+    const notes = String(m.courseNotes || '').trim();
+    const images = Array.isArray(m.courseImages) ? m.courseImages.map(sanitizeCourseImgUrl).filter(Boolean).slice(0, 5) : [];
+    const wantCourseTab = params.get('tab') === 'course' || window.location.hash === '#course';
+
+    if (!notes && !images.length) {
+      if (wantCourseTab) {
+        sec.classList.remove('hidden');
+        notesBox.classList.add('hidden');
+        if (badge) badge.classList.add('hidden');
+        imgsGrid.innerHTML = '<p class="col-span-full text-center text-xs text-zinc-400 py-4">لا توجد صور أو تفاصيل كورس مضافة لحسابك حالياً.</p>';
+      } else {
+        sec.classList.add('hidden');
+      }
+      return;
+    }
+
+    sec.classList.remove('hidden');
+    if (notes) {
+      notesBox.textContent = notes;
+      notesBox.classList.remove('hidden');
+    } else {
+      notesBox.classList.add('hidden');
+    }
+
+    if (badge) {
+      if (images.length) {
+        badge.textContent = `${images.length} ${images.length === 1 ? 'صورة' : 'صور'}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    if (images.length) {
+      imgsGrid.innerHTML = images.map((src, i) => `
+        <div class="rounded-2xl border border-zinc-800 bg-zinc-950/85 overflow-hidden flex flex-col">
+          <button type="button" onclick="openPortalCourseImgModal(${i})" class="block w-full bg-white p-1.5 cursor-zoom-in">
+            <img src="${src}" alt="صورة الكورس ${i + 1}" class="w-full max-h-80 object-contain rounded-xl">
+          </button>
+          <div class="flex items-center justify-between gap-2 px-3 py-2 text-[11px] bg-zinc-900/90 border-t border-zinc-800">
+            <span class="font-bold text-zinc-300">صورة الكورس ${i + 1}</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openPortalCourseImgModal(${i})" class="rounded-lg bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 text-zinc-200 font-bold">تكبير</button>
+              <a href="${src}" download="course_${esc(m.code || 'pg')}_${i + 1}.jpg" class="rounded-lg bg-amber-500/20 border border-amber-400/35 px-2.5 py-1 text-amber-300 font-black">حفظ ⬇️</a>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    } else {
+      imgsGrid.innerHTML = '';
+    }
+
+    if (wantCourseTab) {
+      setTimeout(() => {
+        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        sec.classList.add('ring-2', 'ring-amber-400');
+      }, 150);
+    }
+  }
+
+  window.openPortalCourseImgModal = function (index) {
+    const m = currentPayload?.member;
+    const images = Array.isArray(m?.courseImages) ? m.courseImages.map(sanitizeCourseImgUrl).filter(Boolean) : [];
+    const src = images[index];
+    if (!src) return;
+    $('portalCourseImgModalTitle').textContent = `صورة الكورس ${index + 1} من ${images.length}`;
+    $('portalCourseImgModalSrc').src = src;
+    const dl = $('portalCourseImgDownloadBtn');
+    if (dl) {
+      dl.href = src;
+      dl.download = `course_${m.code || 'pg'}_${index + 1}.jpg`;
+    }
+    $('portalCourseImgModal')?.classList.remove('hidden');
+  };
+
+  window.closePortalCourseImgModal = function () {
+    $('portalCourseImgModal')?.classList.add('hidden');
+  };
 
   function showLoginView(prefillCode = '') {
     $('portalLoadingView')?.classList.add('hidden');
@@ -698,7 +794,10 @@
   }
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') window.closeFullscreenQrModal?.();
+    if (e.key === 'Escape') {
+      window.closeFullscreenQrModal?.();
+      window.closePortalCourseImgModal?.();
+    }
   });
 
   bootMemberPortal();

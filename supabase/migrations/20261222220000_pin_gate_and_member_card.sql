@@ -391,6 +391,8 @@ begin
       'attendanceCount', v_m.attendance_count,
       'lastCheckIn', v_m.last_check_in,
       'photo', v_m.photo,
+      'courseNotes', v_m.course_notes,
+      'courseImages', coalesce(v_m.course_images, '[]'::jsonb),
       'isFrozen', found,
       'freezeStartDate', case when found then v_freeze.start_date else null end
     ),

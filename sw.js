@@ -1,6 +1,6 @@
 // Service Worker - Power Gym Studio v8.1 (PWA Instant Update + Smart Cache Revalidation)
-const APP_VERSION = '8.4.0';
-const CACHE_NAME = 'power-gym-web-v58';
+const APP_VERSION = '8.5.0';
+const CACHE_NAME = 'power-gym-web-v59';
 const LOCAL_ASSETS = [
   './',
   './index.html',

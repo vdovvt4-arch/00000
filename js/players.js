@@ -801,8 +801,10 @@ async function confirmRenewSubscription() {
   savePlayersToStorage();
   closeRenewModal();
   logActivity(`تجديد اشتراك اللاعب: ${players[idx].name} لغاية ${endDate}`);
+  const skipRenewWa = Boolean(window.__skipRenewTelegramOnce);
+  window.__skipRenewTelegramOnce = false;
   const intlRenewPhone = formatIraqiPhone(players[idx].phone);
-  if (/^9647\d{9}$/.test(intlRenewPhone)) {
+  if (!skipRenewWa && /^9647\d{9}$/.test(intlRenewPhone)) {
     openWhatsAppLink(generateWhatsAppLink(players[idx]));
     showToast(`تم تجديد اشتراك "${players[idx].name}" لغاية ${endDate} وفتح واتساب ✅`, 'success');
   } else {
@@ -915,11 +917,19 @@ function openPlayerCourseModal(playerId) {
     ? player.courseImages.map(sanitizeCourseImage).filter(Boolean).slice(0, 5)
     : [];
   document.getElementById('courseRecordTitle').textContent = `ملف كورس اللاعب: ${player.name}`;
-  document.getElementById('courseRecordPlayerName').textContent = `${player.name} | ${player.code || ''}`;
+  document.getElementById('courseRecordPlayerName').textContent = `${player.name} | ${player.code || ''} | ${player.phone || 'بدون رقم'}`;
   document.getElementById('courseRecordNotes').textContent = player.courseNotes || 'لا توجد ملاحظات محفوظة لهذا الكورس.';
   document.getElementById('courseRecordImages').innerHTML = images.length
     ? images.map((image, index) => `<img src="${image}" alt="صورة كورس ${index + 1} للاعب ${escapeHtml(player.name)}" class="w-full max-h-96 object-contain rounded-xl border border-slate-700 bg-white p-1">`).join('')
     : '<p class="text-xs text-slate-400 sm:col-span-2">لا توجد صور مضافة لهذا الكورس.</p>';
+  const shareBtn = document.getElementById('btnShareCourseFiles');
+  if (shareBtn) {
+    shareBtn.classList.toggle('hidden', !images.length || !(navigator.share && navigator.canShare));
+  }
+  const copyImgBtn = document.getElementById('btnCopyCourseImage');
+  if (copyImgBtn) copyImgBtn.classList.toggle('hidden', !images.length);
+  const dlImgBtn = document.getElementById('btnDownloadCourseImages');
+  if (dlImgBtn) dlImgBtn.classList.toggle('hidden', !images.length);
   document.getElementById('courseRecordModal').classList.remove('hidden');
 }
 
@@ -937,19 +947,168 @@ function printPlayerCourse() {
   window.print();
 }
 
-async function sendPlayerCourseWhatsApp() {
-  const player = players.find(item => item.id === currentCoursePlayerId);
-  if (!player) return;
-  const images = Array.isArray(player.courseImages)
+function getCourseImagesForPlayer(player) {
+  return Array.isArray(player?.courseImages)
     ? player.courseImages.map(sanitizeCourseImage).filter(Boolean).slice(0, 5)
     : [];
+}
+
+function loadCourseImageElement(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('تعذر تحميل صورة الكورس'));
+    img.src = dataUrl;
+  });
+}
+
+async function buildCourseCompositePngBlob(player, images) {
+  if (!images || !images.length) return null;
+  const loaded = [];
+  for (const src of images) {
+    try {
+      loaded.push(await loadCourseImageElement(src));
+    } catch { /* skip broken image */ }
+  }
+  if (!loaded.length) return null;
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  if (loaded.length === 1) {
+    const img = loaded[0];
+    canvas.width = Math.max(1, img.naturalWidth || img.width);
+    canvas.height = Math.max(1, img.naturalHeight || img.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  } else {
+    const cardW = 960;
+    const pad = 24;
+    const innerW = cardW - pad * 2;
+    const headerH = 86;
+    const labelH = 32;
+    const gap = 22;
+
+    const scaledHeights = loaded.map(img => {
+      const w = Math.max(1, img.naturalWidth || img.width);
+      const h = Math.max(1, img.naturalHeight || img.height);
+      return Math.round((h * innerW) / w);
+    });
+    const totalH = headerH + pad + scaledHeights.reduce((a, b) => a + b + labelH + gap, 0);
+
+    canvas.width = cardW;
+    canvas.height = totalH;
+
+    ctx.fillStyle = '#09090f';
+    ctx.fillRect(0, 0, cardW, totalH);
+
+    // Header bar
+    ctx.fillStyle = '#13131d';
+    ctx.fillRect(0, 0, cardW, headerH);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, headerH - 3, cardW, 3);
+
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 26px Cairo, sans-serif';
+    ctx.fillText(`${gymProfile?.gymName || 'Power Gym'} — كورس اللاعب`, cardW - pad, 36);
+    ctx.fillStyle = '#e4e4e7';
+    ctx.font = 'bold 20px Cairo, sans-serif';
+    ctx.fillText(`${player.name || ''} (${player.code || ''})`, cardW - pad, 68);
+
+    let y = headerH + pad;
+    loaded.forEach((img, idx) => {
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = 'bold 18px Cairo, sans-serif';
+      ctx.fillText(`صورة الكورس ${idx + 1} من ${loaded.length}`, cardW - pad, y + 20);
+      y += labelH;
+
+      const drawH = scaledHeights[idx];
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(pad - 4, y - 4, innerW + 8, drawH + 8);
+      ctx.drawImage(img, pad, y, innerW, drawH);
+      y += drawH + gap;
+    });
+  }
+
+  return new Promise(resolve => canvas.toBlob(blob => resolve(blob || null), 'image/png'));
+}
+
+async function copyCourseImageToClipboard(player, images) {
+  if (!images || !images.length) return false;
+  if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof window.ClipboardItem !== 'function') {
+    return false;
+  }
+  try {
+    const pngBlob = await buildCourseCompositePngBlob(player, images);
+    if (!pngBlob) return false;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function triggerCourseImageDownloads(player, images) {
+  images.forEach((dataUrl, i) => {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `course_${player.code || 'pg'}_${i + 1}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+}
+
+window.copyPlayerCourseImage = async function (playerId) {
+  const pid = (typeof playerId === 'string' && playerId) ? playerId : currentCoursePlayerId;
+  const player = players.find(item => item.id === pid);
+  if (!player) return;
+  const images = getCourseImagesForPlayer(player);
+  if (!images.length) {
+    showToast('لا توجد صور مضافة لهذا الكورس.', 'warning');
+    return;
+  }
+  const ok = await copyCourseImageToClipboard(player, images);
+  if (ok) {
+    showToast('تم نسخ صورة الكورس للحافظة — يمكنك لصقها مباشرة في واتساب (Ctrl+V / لصق) 📸✅', 'success');
+  } else {
+    triggerCourseImageDownloads(player, images);
+    showToast('المتصفح لا يدعم نسخ الصور مباشرة — تم تنزيل الصور على جهازك لإرفاقها ✓', 'info');
+  }
+};
+
+window.downloadPlayerCourseImages = function (playerId) {
+  const pid = (typeof playerId === 'string' && playerId) ? playerId : currentCoursePlayerId;
+  const player = players.find(item => item.id === pid);
+  if (!player) return;
+  const images = getCourseImagesForPlayer(player);
+  if (!images.length) {
+    showToast('لا توجد صور محفوظة لهذا الكورس.', 'warning');
+    return;
+  }
+  triggerCourseImageDownloads(player, images);
+  showToast(`تم تنزيل ${images.length} ${images.length === 1 ? 'صورة' : 'صور'} للكورس بنجاح ⬇️`, 'success');
+};
+
+window.sharePlayerCourseFiles = async function (playerId) {
+  const pid = (typeof playerId === 'string' && playerId) ? playerId : currentCoursePlayerId;
+  const player = players.find(item => item.id === pid);
+  if (!player) return;
+  const images = getCourseImagesForPlayer(player);
+  if (!images.length) {
+    return sendPlayerCourseWhatsApp(pid);
+  }
   const text = [
-    `🏋️ *ملف كورس اللاعب — ${gymProfile.gymName}*`,
+    `🏋️ *كورسك التدريبي — ${gymProfile.gymName}*`,
     `👤 اللاعب: *${player.name}* (${player.code || '-'})`,
-    player.courseNotes ? `📋 *تفاصيل الكورس:*\n${player.courseNotes}` : '📸 صور الكورس مرفقة'
+    player.courseNotes ? `📋 *تفاصيل الكورس:*\n${player.courseNotes}` : ''
   ].filter(Boolean).join('\n');
 
-  if (images.length && navigator.share && navigator.canShare) {
+  if (navigator.share && navigator.canShare) {
     try {
       const files = images.map((dataUrl, i) => {
         const blob = dataURLtoBlob(dataUrl);
@@ -957,40 +1116,74 @@ async function sendPlayerCourseWhatsApp() {
       });
       if (navigator.canShare({ files })) {
         await navigator.share({ title: `كورس ${player.name}`, text, files });
-        logActivity(`مشاركة صور كورس اللاعب ${player.name} عبر واتساب`);
-        showToast('تمت مشاركة ملف الكورس بنجاح ✅', 'success');
+        logActivity(`مشاركة ملفات صور كورس اللاعب ${player.name}`);
+        showToast('تمت مشاركة ملفات صور الكورس بنجاح ✅', 'success');
         return;
       }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
   }
+  return sendPlayerCourseWhatsApp(pid);
+};
 
-  if (images.length) {
-    images.forEach((dataUrl, i) => {
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `course_${player.code || 'pg'}_${i + 1}.jpg`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    });
+async function sendPlayerCourseWhatsApp(playerId) {
+  const pid = (typeof playerId === 'string' && playerId) ? playerId : currentCoursePlayerId;
+  const player = players.find(item => item.id === pid);
+  if (!player) return;
+
+  const images = getCourseImagesForPlayer(player);
+  const notes = String(player.courseNotes || '').trim();
+  if (!images.length && !notes) {
+    showToast('لا توجد ملاحظات أو صور كورس محفوظة لهذا اللاعب.', 'warning');
+    return;
   }
 
   const intlPhone = formatIraqiPhone(player.phone);
-  if (/^9647\d{9}$/.test(intlPhone)) {
-    openWhatsAppLink(`https://wa.me/${intlPhone}?text=${encodeURIComponent(text)}`);
-    logActivity(`إرسال كورس اللاعب ${player.name} عبر واتساب`);
-    showToast(
-      images.length
-        ? 'تم تنزيل صور الكورس وفتح واتساب اللاعب — أرفق الصور في المحادثة وأرسلها ✓'
-        : 'تم فتح واتساب اللاعب بتفاصيل الكورس ✓',
-      'success'
-    );
+  if (!/^9647\d{9}$/.test(intlPhone) && !/^\d{10,15}$/.test(intlPhone)) {
+    showToast(`رقم هاتف "${player.name}" غير صالح للواتساب — حدّث رقم الهاتف أولاً.`, 'warning');
+    return;
+  }
+
+  let coursePortalUrl = '';
+  if (/^https?:$/.test(window.location.protocol) && typeof window.getMemberDigitalPortalUrl === 'function') {
+    const rawPortal = window.getMemberDigitalPortalUrl(player);
+    if (rawPortal) {
+      const u = new URL(rawPortal);
+      u.searchParams.set('tab', 'course');
+      coursePortalUrl = u.toString();
+    }
+  }
+
+  const text = [
+    `🏋️ *كورسك التدريبي — ${gymProfile.gymName}*`,
+    `👤 اللاعب: *${player.name}* (${player.code || '-'})`,
+    notes ? `📋 *تفاصيل الكورس:*\n${notes}` : '',
+    images.length ? `📸 *صور الكورس (${images.length}):*` : '',
+    coursePortalUrl ? `🔗 رابط عرض وحفظ صور الكورس:\n${coursePortalUrl}` : '',
+    gymProfile.supervisorName ? `— بإشراف: ${gymProfile.supervisorName}` : ''
+  ].filter(Boolean).join('\n');
+
+  let copiedImg = false;
+  if (images.length) {
+    copiedImg = await copyCourseImageToClipboard(player, images);
+    if (!copiedImg) {
+      triggerCourseImageDownloads(player, images);
+    }
+  }
+
+  openWhatsAppLink(`https://wa.me/${intlPhone}?text=${encodeURIComponent(text)}`);
+  logActivity(`إرسال كورس وصور اللاعب ${player.name} (${player.phone}) عبر واتساب`);
+
+  if (images.length && copiedImg) {
+    showToast(`تم نسخ صورة الكورس وفتح واتساب "${player.name}" — اضغط لصق (Ctrl+V / لصق) داخل المحادثة وأرسلها 📸✅`, 'success');
+  } else if (images.length) {
+    showToast(`تم تنزيل صور الكورس وفتح واتساب "${player.name}" — أرفق الصور في المحادثة وأرسلها 📸✅`, 'success');
   } else {
-    showToast('تم تنزيل صور الكورس، لكن رقم هاتف اللاعب غير صالح لفتح واتساب', 'warning');
+    showToast(`تم فتح واتساب "${player.name}" بتفاصيل الكورس ✅`, 'success');
   }
 }
+window.sendPlayerCourseWhatsApp = sendPlayerCourseWhatsApp;
 
 window.addEventListener('afterprint', () => {
   delete document.body.dataset.printMode;
@@ -1877,10 +2070,13 @@ window.openPlayerProfileModal = function (playerId) {
         <button type="button" onclick="closePlayerProfileModal(); openPlayerCourseModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-notes-medical"></i><span>ملف الكورس</span>
         </button>
+        <button type="button" onclick="sendPlayerCourseWhatsApp('${safeId}')" class="rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/35 text-emerald-300 py-2.5 px-3 text-xs font-black flex items-center justify-center gap-1.5">
+          <i class="fa-brands fa-whatsapp"></i><span>إرسال الكورس واتساب</span>
+        </button>
         <button type="button" onclick="closePlayerProfileModal(); openEditModal('${safeId}');" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-pen-to-square"></i><span>تعديل البيانات</span>
         </button>
-        <button type="button" onclick="closePlayerProfileModal(); deletePlayer('${safeId}');" class="rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+        <button type="button" onclick="closePlayerProfileModal(); deletePlayer('${safeId}');" class="col-span-2 sm:col-span-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-trash-can"></i><span>حذف المشترك</span>
         </button>
       </div>

@@ -147,23 +147,13 @@
   };
 
   function injectCourseUi() {
-    // زر الإرسال في نافذة ملف الكورس
-    const printBtn = document.querySelector('#courseRecordModal button[onclick="printPlayerCourse()"]');
-    if (printBtn) {
-      const btn = document.createElement('button');
-      btn.id = 'btnSendCourseTg';
-      btn.setAttribute('onclick', 'sendCurrentCourseToPlayer()');
-      btn.className = 'flex-1 bg-sky-500 hover:bg-sky-400 text-black font-black py-2.5 rounded-xl text-sm';
-      btn.innerHTML = '<i class="fa-brands fa-telegram ml-1"></i> إرسال الكورس للاعب على التليكرام';
-      printBtn.insertAdjacentElement('afterend', btn);
-    }
-    // خيار الإرسال عند الحفظ
+    // خيار إرسال الكورس وصوره مباشرة لرقم اللاعب على واتساب عند الحفظ (بدون تليكرام)
     const notes = $('courseNotes');
-    if (notes) {
+    if (notes && !$('sendCourseWhatsAppOnSave')) {
       const holder = notes.parentElement;
       const label = document.createElement('label');
-      label.className = 'flex items-center gap-2 text-xs text-sky-300 font-bold mt-2';
-      label.innerHTML = '<input type="checkbox" id="sendCourseOnSave"> إرسال الكورس للاعب على التليكرام عند الحفظ';
+      label.className = 'flex items-center gap-2 text-xs text-emerald-300 font-bold mt-2 cursor-pointer';
+      label.innerHTML = '<input type="checkbox" id="sendCourseWhatsAppOnSave" class="accent-emerald-400 w-4 h-4 rounded"> <i class="fa-brands fa-whatsapp text-emerald-400"></i> <span>إرسال الكورس وصوره على رقم اللاعب بالواتساب عند الحفظ</span>';
       holder.appendChild(label);
     }
   }
@@ -178,16 +168,21 @@
     const origSave = window.savePlayer;
     window.savePlayer = async function () {
       const editingId = $('editingPlayerId').value;
-      const wantSend = Boolean($('sendCourseOnSave') && $('sendCourseOnSave').checked);
+      const wantSendCourseWa = Boolean($('sendCourseWhatsAppOnSave') && $('sendCourseWhatsAppOnSave').checked);
       const knownIds = new Set(players.map(p => p.id));
+      if (wantSendCourseWa) {
+        window.__pgSkipSaveWhatsAppOnce = true;
+      }
       try {
         await origSave.apply(this, arguments);
       } finally {
-        if (wantSend) {
+        if (wantSendCourseWa) {
           const saved = editingId
             ? players.find(p => p.id === editingId)
             : players.find(p => !knownIds.has(p.id));
-          if (saved) await sendCourseToPlayer(saved, false);
+          if (saved && typeof window.sendPlayerCourseWhatsApp === 'function') {
+            await window.sendPlayerCourseWhatsApp(saved.id);
+          }
         }
       }
     };
@@ -304,7 +299,7 @@
           <button type="button" onclick="closeCourseCamera()" class="px-5 bg-slate-800 text-slate-200 font-bold py-2.5 rounded-xl">تم</button>
         </div>
         <p id="camCounter" class="text-[11px] text-slate-400 mt-2"></p>
-        <p class="text-[11px] text-slate-400">الصور تُحفظ ضمن ملف الكورس، ويمكنك إرسالها للاعب على التليكرام بعد الحفظ.</p>
+        <p class="text-[11px] text-slate-400">الصور تُحفظ ضمن ملف الكورس، ويمكنك إرسالها مباشرة لرقم اللاعب على واتساب بعد الحفظ.</p>
       </div>`;
     document.body.appendChild(modal);
   }
@@ -576,7 +571,7 @@
     only.addEventListener('click', () => {
       if (!form.reportValidity()) return;
       const act = $('sendActivationOnSave');
-      const course = $('sendCourseOnSave');
+      const course = $('sendCourseWhatsAppOnSave');
       const prevAct = act ? act.checked : false;
       const prevCourse = course ? course.checked : false;
       if (act) act.checked = false;
@@ -592,16 +587,18 @@
     const act = $('sendActivationOnSave');
     if (act) act.addEventListener('change', updateSaveBtnLabel);
 
-    // عند تعديل لاعب موجود: لا يُرسل شيء افتراضياً (الإرسال اختياري)
+    // عند فتح نافذة الإضافة أو التعديل: إعادة ضبط خيار إرسال الكورس تلقائياً
     const origEdit = window.openEditModal;
     window.openEditModal = function () {
       origEdit.apply(this, arguments);
       if ($('sendActivationOnSave')) $('sendActivationOnSave').checked = false;
+      if ($('sendCourseWhatsAppOnSave')) $('sendCourseWhatsAppOnSave').checked = false;
       updateSaveBtnLabel();
     };
     const origAdd = window.openAddModal;
     window.openAddModal = function () {
       origAdd.apply(this, arguments);
+      if ($('sendCourseWhatsAppOnSave')) $('sendCourseWhatsAppOnSave').checked = false;
       updateSaveBtnLabel();
     };
 
